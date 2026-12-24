@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+
+# from the Unity project, only the code that builds the bundles
+Unity/**
+!Unity/**/
+!Unity/Assets/Editor/*.cs
+!Unity/Assets/**/*.shader
+Unity/Library/
+Unity/Temp/

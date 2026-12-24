@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{7E2F1A3C-5B6D-4E8F-9A0B-1C2D3E4F5A6B}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>GtagPizzaSim</RootNamespace>
+    <AssemblyName>GtagPizzaSim</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Gorilla Tag</GamePath>
+    <ManagedPath>$(GamePath)\Gorilla Tag_Data\Managed</ManagedPath>
+    <BepInExCorePath>$(GamePath)\BepInEx\core</BepInExCorePath>
+    <PluginsPath>$(GamePath)\BepInEx\plugins</PluginsPath>
+    <ScriptsPath>$(GamePath)\BepInEx\scripts</ScriptsPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <!-- or the DLL people download holds this folder's full path -->
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(BepInExCorePath)\BepInEx.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCorePath)\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(ManagedPath)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(ManagedPath)\UnityEngine.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedPath)\UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Unity.InputSystem"><HintPath>$(ManagedPath)\Unity.InputSystem.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(ManagedPath)\UnityEngine.PhysicsModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(ManagedPath)\UnityEngine.AssetBundleModule.dll</HintPath><Private>False</Private></Reference>
+    <!-- AudioModule targets netstandard 2.1, so the game's netstandard.dll has to come with it or the compile stops with CS1705. -->
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(ManagedPath)\UnityEngine.AudioModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.XRModule"><HintPath>$(ManagedPath)\UnityEngine.XRModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(ManagedPath)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="netstandard"><HintPath>$(ManagedPath)\netstandard.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- built by Unity/Assets/Editor/BuildRooms.cs -->
+    <EmbeddedResource Include="Unity\Bundles\office"><LogicalName>office.bundle</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Unity\Bundles\salvage"><LogicalName>salvage.bundle</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Unity\Bundles\pizzeria"><LogicalName>pizzeria.bundle</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Unity\Bundles\pizzeria2"><LogicalName>pizzeria2.bundle</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Unity\Bundles\pizzeria3"><LogicalName>pizzeria3.bundle</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- what the mod reads from its own folder, built by BuildCharacters.cs, BuildRooms.cs (items) and BuildVoices.cs; the pictures are only in the game's folder -->
+    <ModFile Include="Unity\Bundles\scrapbaby;Unity\Bundles\moltenfreddy;Unity\Bundles\lefty;Unity\Bundles\scraptrap;Unity\Bundles\items"><To>models\%(Filename)</To></ModFile>
+    <ModFile Include="Unity\Bundles\voices\*" Exclude="Unity\Bundles\voices\*.manifest"><To>voices\%(Filename)</To></ModFile>
+    <ModFile Include="$(GamePath)\GtagPizzaSim\pictures\**\*"><To>pictures\%(RecursiveDir)%(Filename)%(Extension)</To></ModFile>
+  </ItemGroup>
+  <!-- their names go into the DLL, for ModFiles.Missing -->
+  <Target Name="ListFiles" BeforeTargets="BeforeBuild">
+    <WriteLinesToFile File="$(IntermediateOutputPath)files.txt" Lines="@(ModFile->'%(To)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)files.txt"><LogicalName>files.txt</LogicalName></EmbeddedResource>
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="bin\**;obj\**;Unity\**" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- scripts, not plugins: ScriptEngine hot-reloads from there, and a copy in both folders loads the mod twice.
+       The PDB has to come too - a DLL in scripts without it stops every script, the bridge included. -->
+  <Target Name="CopyToScripts" AfterTargets="Build" Condition="'$(CI)' != 'TRUE' And Exists('$(ScriptsPath)')">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ScriptsPath)" ContinueOnError="true" />
+    <Copy SourceFiles="@(ModFile)" DestinationFiles="@(ModFile->'$(GamePath)\GtagPizzaSim\%(To)')" SkipUnchangedFiles="true" ContinueOnError="true" />
+  </Target>
+  <!-- MSBuild GtagPizzaSim.csproj /t:Zip /p:Configuration=Release /p:CI=TRUE makes bin\GtagPizzaSim.zip: one folder, for BepInEx\plugins -->
+  <Target Name="Zip" DependsOnTargets="Build">
+    <RemoveDir Directories="bin\zip" />
+    <Copy SourceFiles="$(TargetPath);LICENSE;CREDITS.txt" DestinationFolder="bin\zip\GtagPizzaSim" />
+    <Copy SourceFiles="@(ModFile)" DestinationFiles="@(ModFile->'bin\zip\GtagPizzaSim\%(To)')" />
+    <ZipDirectory SourceDirectory="bin\zip" DestinationFile="bin\GtagPizzaSim.zip" Overwrite="true" />
+  </Target>
+</Project>
