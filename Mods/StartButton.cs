@@ -40,7 +40,7 @@ namespace GtagPizzaSim
                 if (sign.Clear()) onPress();
             });
             Transform t = start.transform;
-            ModButton update = Key(source, t, "GtagPizzaSimUpdate", "UPDATE", At(t, UpdateAt), Updater.Fetch);
+            ModButton update = Key(source, t, "GtagPizzaSimUpdate", Updater.Verb, At(t, UpdateAt), Updater.Fetch);
             Transform board = t.ChildInMetres("Sign", At(t, SignAt), Quaternion.LookRotation(-WallNormal, Vector3.up));
             TMP_Text text = TextUtilities.Label(board, "", SignSize, SignBox, Vector3.zero, FontStyles.UpperCase, TextAlignmentOptions.Bottom, SignColor);
             if (Title(t) is TMP_Text title) text.font = title.font;
@@ -111,7 +111,7 @@ namespace GtagPizzaSim
             {
                 switch (Updater.Now)
                 {
-                    case Updater.Step.Offered: return missing == "" ? "AN UPDATE IS READY, " + Updater.Size : missing + "\nPRESS UPDATE, " + Updater.Size;
+                    case Updater.Step.Offered: return missing == "" ? "AN UPDATE IS READY, " + Updater.Size : missing + "\nPRESS " + Updater.Verb + ", " + Updater.Size;
                     case Updater.Step.Getting: return "DOWNLOADING " + Updater.Percent + "%";
                     case Updater.Step.Done: return "UPDATED\nRESTART THE GAME";
                     case Updater.Step.Failed: return "THE UPDATE FAILED\nPRESS IT TO TRY AGAIN";

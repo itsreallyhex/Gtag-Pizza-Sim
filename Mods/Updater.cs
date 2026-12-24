@@ -28,8 +28,16 @@ namespace GtagPizzaSim
         const int AtOnce = 32 << 20;           // files side by side in the zip come in one request, up to this many bytes
         const int Timeout = 20000;
 
+        const string Releases = "https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/";
+#if MONKEFORGE
+        // MonkeForge gets the DLL alone and does its updates: this only gets the files that belong to it
+        public const string Verb = "DOWNLOAD";
+        static string from = Releases + "download/v" + PluginInfo.Version + "/GtagPizzaSim.zip";
+#else
+        public const string Verb = "UPDATE";
         // the newest release's zip; "" keeps all this off
-        static string from = "https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/latest/download/GtagPizzaSim.zip";
+        static string from = Releases + "latest/download/GtagPizzaSim.zip";
+#endif
         static readonly uint[] crcTable = Enumerable.Range(0, 256).Select(CrcOfByte).ToArray();
         static volatile Step step;
         static List<Entry> wanted = new List<Entry>();
@@ -54,6 +62,9 @@ namespace GtagPizzaSim
                 File.Delete(Old);
                 if (Directory.Exists(Waiting)) Directory.Delete(Waiting, true);
                 List<Entry> all = Index();
+#if MONKEFORGE
+                all.RemoveAll(e => e.Name == DllName);
+#endif
                 // a new release always has a new DLL; without one, sizes are enough and nothing has to be read
                 bool newer = all.Any(e => e.Name == DllName && !Same(e, true));
                 wanted = all.Where(e => !Same(e, newer)).ToList();
@@ -165,7 +176,7 @@ namespace GtagPizzaSim
                     Start = Four(index, at + 42),
                 };
                 // nothing may land outside the mod's folder
-                if (!Path.GetFullPath(PathOf(e)).StartsWith(Plugin.Folder + "\\")) throw new InvalidDataException("not the mod's: " + name);
+                if (!Path.GetFullPath(Path.Combine(Plugin.Folder, e.Name)).StartsWith(Plugin.Folder + "\\")) throw new InvalidDataException("not the mod's: " + name);
                 all.Add(e);
             }
             all = all.OrderBy(e => e.Start).ToList();
