@@ -21,11 +21,12 @@ namespace GtagPizzaSim
             public uint Crc;
             public int Size, Packed;   // Packed: in the zip
             public long Start, End;    // in the zip, with its header
+            public long Length => End - Start;
         }
 
         const string DllName = "GtagPizzaSim.dll";
         const string Root = "GtagPizzaSim/";   // the zip's one folder
-        const int AtOnce = 32 << 20;           // files side by side in the zip come in one request, up to this many bytes
+        const int AtOnce = 8 << 20;            // bytes in one request, files side by side in the zip together: what a lost connection costs
         const int Timeout = 20000;
 
         const string Releases = "https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/";
@@ -46,8 +47,8 @@ namespace GtagPizzaSim
         public static Step Now => step;
         public static bool CanFetch => step == Step.Offered || step == Step.Failed;
         public static bool Busy => step >= Step.Getting && step <= Step.Done;   // Done: until the game is restarted
-        public static string Size => Math.Max(1, size >> 20) + " MB";
-        public static int Percent => (int)(100 * got / size);
+        public static string Size => Math.Max(1, size - got >> 20) + " MB";   // still to get
+        public static int Percent => (int)(100 * got / Math.Max(1, size));
 
         // Not in plugins: a DLL left there half-done would be loaded.
         static string Waiting => Path.Combine(Plugin.SaveFolder, "update");
@@ -60,17 +61,21 @@ namespace GtagPizzaSim
             Run(Step.Looking, Step.Idle, () =>
             {
                 File.Delete(Old);
-                if (Directory.Exists(Waiting)) Directory.Delete(Waiting, true);
                 List<Entry> all = Index();
 #if MONKEFORGE
                 all.RemoveAll(e => e.Name == DllName);
 #endif
                 // a new release always has a new DLL; without one, sizes are enough and nothing has to be read
-                bool newer = all.Any(e => e.Name == DllName && !Same(e, true));
-                wanted = all.Where(e => !Same(e, newer)).ToList();
-                size = wanted.Sum(e => e.End - e.Start);
-                if (wanted.Count > 0) LogManager.Info("update: " + Size + ", " + string.Join(", ", wanted.Select(e => e.Name)));
-                return wanted.Count > 0 ? Step.Offered : Step.Idle;
+                bool newer = all.Any(e => e.Name == DllName && !Same(e, PathOf(e), true));
+                wanted = all.Where(e => !Same(e, PathOf(e), newer)).ToList();
+                if (wanted.Count == 0)
+                {
+                    if (Directory.Exists(Waiting)) Directory.Delete(Waiting, true);
+                    return Step.Idle;
+                }
+                List<Entry> left = Left();
+                LogManager.Info("update: " + Size + ", " + string.Join(", ", left.Select(e => e.Name)));
+                return Step.Offered;
             });
         }
 
@@ -79,16 +84,27 @@ namespace GtagPizzaSim
             if (!CanFetch) return;
             Run(Step.Getting, Step.Failed, () =>
             {
-                got = 0;
-                for (int i = 0, next; i < wanted.Count; i = next)
+                // put in place by a try that stopped halfway
+                wanted.RemoveAll(e => Same(e, PathOf(e), true));
+                List<Entry> left = Left();
+                for (int i = 0, next; i < left.Count; i = next)
                 {
                     next = i + 1;
-                    while (next < wanted.Count && wanted[next].Start == wanted[next - 1].End && wanted[next].End - wanted[i].Start <= AtOnce) next++;
-                    byte[] part = Get(wanted[i].Start, wanted[next - 1].End - 1, out _);
-                    foreach (Entry e in wanted.GetRange(i, next - i)) Unpack(e, part, (int)(e.Start - wanted[i].Start));
+                    while (next < left.Count && left[next].Start == left[next - 1].End && left[next].End - left[i].Start <= AtOnce) next++;
+                    byte[] part = Get(left[i].Start, left[next - 1].End - 1, out _);
+                    foreach (Entry e in left.GetRange(i, next - i)) Unpack(e, part, (int)(e.Start - left[i].Start));
                 }
                 return Step.Got;
             });
+        }
+
+        // What didn't come yet: a file that came whole is kept, also after a restart of the game.
+        static List<Entry> Left()
+        {
+            List<Entry> left = wanted.Where(e => !Same(e, Downloaded(e), true)).ToList();
+            size = wanted.Sum(e => e.Length);
+            got = size - left.Sum(e => e.Length);
+            return left;
         }
 
         // On the main thread. letGo: closes the mod's open files, or they can't be replaced
@@ -107,7 +123,7 @@ namespace GtagPizzaSim
                         File.Move(to, Old);   // in use, so it can only be renamed
                     }
                     else File.Delete(to);
-                    File.Move(Path.Combine(Waiting, e.Name), to);
+                    File.Move(Downloaded(e), to);
                 }
                 step = Step.Done;
                 LogManager.Info("update: done, the game has to be restarted");
@@ -137,6 +153,8 @@ namespace GtagPizzaSim
             });
         }
 
+        static string Downloaded(Entry e) => Path.Combine(Waiting, e.Name);
+
         static string PathOf(Entry e) => e.Name == DllName ? Plugin.Dll : Path.Combine(Plugin.Folder, e.Name);
 
         // makes the folder it goes in, if there is none
@@ -146,9 +164,9 @@ namespace GtagPizzaSim
             return path;
         }
 
-        static bool Same(Entry e, bool inside)
+        static bool Same(Entry e, string path, bool inside)
         {
-            var file = new FileInfo(PathOf(e));
+            var file = new FileInfo(path);
             return file.Exists && file.Length == e.Size && (!inside || Crc(File.ReadAllBytes(file.FullName)) == e.Crc);
         }
 
@@ -190,7 +208,7 @@ namespace GtagPizzaSim
             int data = at + 30 + Two(part, at + 26) + Two(part, at + 28);
             using (var inflate = new DeflateStream(new MemoryStream(part, data, e.Packed), CompressionMode.Decompress)) Fill(file, inflate);
             if (Crc(file) != e.Crc) throw new InvalidDataException(e.Name + " came broken");
-            File.WriteAllBytes(WithFolder(Path.Combine(Waiting, e.Name)), file);
+            File.WriteAllBytes(WithFolder(Downloaded(e)), file);
         }
 
         static byte[] Get(long first, long last, out long length)
