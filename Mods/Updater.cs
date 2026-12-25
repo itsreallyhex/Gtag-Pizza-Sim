@@ -63,13 +63,7 @@ namespace GtagPizzaSim
             Run(Step.Looking, Step.Idle, () =>
             {
                 File.Delete(Old);
-                List<Entry> all = Index();
-#if MONKEFORGE
-                all.RemoveAll(e => e.Name == DllName);
-#endif
-                // a new release always has a new DLL; without one, sizes are enough and nothing has to be read
-                bool newer = all.Any(e => e.Name == DllName && !Same(e, PathOf(e), true));
-                wanted = all.Where(e => !Same(e, PathOf(e), newer)).ToList();
+                wanted = Wanted();
                 if (wanted.Count == 0)
                 {
                     if (Directory.Exists(Waiting)) Directory.Delete(Waiting, true);
@@ -87,8 +81,8 @@ namespace GtagPizzaSim
             if (!CanFetch) return;
             Run(Step.Getting, Step.Failed, () =>
             {
-                // put in place by a try that stopped halfway
-                wanted.RemoveAll(e => Same(e, PathOf(e), true));
+                // again: a newer release may be out by now, and a try that stopped halfway may have put some in place
+                wanted = Wanted();
                 List<Entry> left = Left();
                 for (int i = 0, next; i < left.Count; i = next)
                 {
@@ -99,6 +93,18 @@ namespace GtagPizzaSim
                 }
                 return Step.Got;
             });
+        }
+
+        // What the release has and the mod's folder doesn't.
+        static List<Entry> Wanted()
+        {
+            List<Entry> all = Index();
+#if MONKEFORGE
+            all.RemoveAll(e => e.Name == DllName);
+#endif
+            // a new release always has a new DLL; without one, sizes are enough and nothing has to be read
+            bool newer = all.Any(e => e.Name == DllName && !Same(e, PathOf(e), true));
+            return all.Where(e => !Same(e, PathOf(e), newer)).ToList();
         }
 
         // What didn't come yet: a file that came whole is kept, also after a restart of the game.
