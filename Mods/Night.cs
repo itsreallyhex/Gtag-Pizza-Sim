@@ -18,12 +18,16 @@ namespace GtagPizzaSim
         public const int MotionTab = 1;
         public const int AudioTab = 2;
         public const int VentTab = 3;
+        public const int EquipmentTab = 4;   // a page under TASKS, as in FNAF 6
         public const int Rooms = 15;
 
         public static readonly string[] TaskNames = { "Order supplies", "Advertising", "Maintenance" };
         public static readonly int[] TaskItems = { 5, 3, 3 };
+        public static readonly string[] EquipmentNames = { "HI-SPD UPLINK", "X2 PRINTER", "HIRE HANDYMAN" };   // each speeds up the list in its place
         static readonly int AllTasks = TaskItems.Sum();
         static readonly float[] TaskSeconds = { 500f / 60f, 1000f / 60f, 750f / 60f };   // FNAF 6 counts frames at 60 fps
+        static readonly float[] FastSeconds = { 400f / 60f, 800f / 60f, 600f / 60f };
+        const int Ordering = 0;
         const int Printing = 1;   // ad tasks print, which is noise
 
         static readonly float[] MoveEvery = { 8f, 5f, 4f, 3f, 2.5f, 2f };   // nights 1 to 6 and later
@@ -162,6 +166,7 @@ namespace GtagPizzaSim
         float nextRattle = RattleEvery;
         float nextHeat = HeatStepEvery;
         float nextSilent = SilentEvery;
+        readonly Progress saved;
         readonly int number;
         float monotony;
         float taskLeft;
@@ -174,10 +179,11 @@ namespace GtagPizzaSim
 
         // number: 1 (Monday) to 6 (Saturday). hunting: everyone kept so far, the day's own too; our call, not FNAF 6's (they
         // wait for the next night there), as an empty first night is dull in VR
-        public Night(Place office, int number, IEnumerable<string> hunting, IEnumerable<int> ads)
+        public Night(Place office, Progress saved, IEnumerable<string> hunting)
         {
-            this.number = number;
-            adsLeft = ads.ToList();
+            this.saved = saved;
+            number = saved.Night;
+            adsLeft = saved.Ads.ToList();
             Transform glass = office.Find("CRT_Screen");
             crt = glass.ChildInMetres("Computer", glass.GetComponent<Renderer>().bounds.center, glass.rotation);   // the glass's own origin is on the floor
             // the desk faces the room's +Z (Blender's -Y); not toward the spawn, which is off the screen's centre line
@@ -237,7 +243,10 @@ namespace GtagPizzaSim
         public bool ComputerReady => computer.Ready;
         public int Done(int list) => done[list];
         public int Running { get; private set; } = -1;
-        public float Progress => Running < 0 ? 0f : 1f - taskLeft / TaskSeconds[Running];
+        public float Progress => Running < 0 ? 0f : 1f - taskLeft / Seconds(Running);
+        public int Money => saved.Money;
+        public bool Owns(int list) => saved.Equipment.Contains(list);
+        float Seconds(int list) => Owns(list) ? FastSeconds[list] : TaskSeconds[list];
         public bool AllDone => TasksLeft == 0;
         public int Tab { get; private set; } = TasksTab;
         public Tool Active { get; private set; }
@@ -493,9 +502,17 @@ namespace GtagPizzaSim
             if (!computer.Ready || done[list] >= TaskItems[list] || Running == list) return;
             DropTask();
             Running = list;
-            taskLeft = TaskSeconds[list];
+            taskLeft = Seconds(list);
             LightOnly(0);   // at the computer or at a vent, never both
             Play(crt, "bing6");
+        }
+
+        // bought at once and for good, even if this night is lost
+        internal void BuyEquipment(int list)
+        {
+            if (!computer.Ready || !saved.BuyEquipment(list)) return;
+            Play(crt, "bing1");
+            LogManager.Info("bought " + EquipmentNames[list] + ", " + Money + " left");
         }
 
         // closing time: the hunt stops and the CRT counts up the night
@@ -618,7 +635,9 @@ namespace GtagPizzaSim
                     Play(crt, "bing1");
                 }
             }
-            AudioClip loop = Running == 0 ? Voices.Clip("Office", "orderitem3") : Running == Printing ? Voices.Clip("Office", "printing") : null;
+            // FNAF 6's: ordering is silent with the uplink, and the X2 Printer has its own sound
+            AudioClip loop = Running == Ordering && !Owns(Ordering) ? Voices.Clip("Office", "orderitem3")
+                : Running == Printing ? Voices.Clip("Office", Owns(Printing) ? "laserprinter3" : "printing") : null;
             if (taskLoop.clip != loop)
             {
                 taskLoop.clip = loop;

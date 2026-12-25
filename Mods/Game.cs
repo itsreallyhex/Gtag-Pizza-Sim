@@ -508,7 +508,7 @@ namespace GtagPizzaSim
             hunters = System.Array.FindAll(hunters, name => Member(name).Loaded);
             yield return new WaitUntil(() => Time.time >= notBefore);
             yield return Show(office, Desk);
-            var next = new Night(office, Saved.Night, hunters, Saved.Ads);
+            var next = new Night(office, Saved, hunters);
             yield return next.Load();
             night = next;
             LogManager.Info("Night starts in the office");

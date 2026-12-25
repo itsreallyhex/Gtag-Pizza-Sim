@@ -23,6 +23,7 @@ namespace GtagPizzaSim
         static readonly int[] CatalogsAt = { 0, 100, 1000, 3000 };   // FNAF 6's: what is spent in the catalogs before each opens
         public static readonly string[] Days = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
         static readonly int[] RoomCosts = { 250, 1000 };       // FNAF 6's two upgrades
+        public static readonly int[] EquipmentCosts = { 500, 500, 900 };   // FNAF 6's, by the task list each speeds up (Night.TaskNames)
         static readonly int[] Markdowns = { 2, 3, 4, 5, 5 };   // what each of the day's five sales divides a price by
         const int BlacklistRisk = 25;   // FNAF 6's is 50; our shop has about half of its risk to buy
         static string FilePath => Path.Combine(Plugin.SaveFolder, "save.txt");
@@ -48,6 +49,7 @@ namespace GtagPizzaSim
         public Court Court { get; } = new Court();
         readonly Dictionary<string, int> soldAsIs = new Dictionary<string, int>();   // the risk a sale added, by Good.Id
         public List<int> Ads { get; private set; } = new List<int>();   // the sponsors signed, by their day
+        public List<int> Equipment { get; private set; } = new List<int>();   // the office computer's upgrades, by task list
         public bool OfferOpen => Night <= Offer.Pays.Length && !Ads.Contains(Night);
         // who got in by themselves, and the last night they had their chance; FNAF 6 never tells the player
         List<string> sneaked = new List<string>();
@@ -97,6 +99,7 @@ namespace GtagPizzaSim
                 progress.Room = Math.Max(0, Math.Min(RoomCosts.Length, Whole("room", 0)));
                 if (values.ContainsKey("stage")) progress.OnStage = Entries(Text("stage"), 2).GroupBy(p => p[0]).ToDictionary(p => p.Key, p => p.First()[1]);
                 progress.Ads = Numbers(Text("ads")).Where(day => day >= 1 && day <= Offer.Pays.Length).Distinct().ToList();
+                progress.Equipment = Numbers(Text("equipment")).Where(list => list >= 0 && list < EquipmentCosts.Length).Distinct().ToList();
                 progress.sneaked = List(Text("sneaked")).Intersect(Cast.Week).ToList();
                 progress.sneakedFor = Whole("sneakedfor", 0);
                 progress.Court.Load(Text("suits"), Yes("suitsdone"));
@@ -192,6 +195,15 @@ namespace GtagPizzaSim
             return true;
         }
 
+        public bool BuyEquipment(int list)
+        {
+            if (Equipment.Contains(list) || Money < EquipmentCosts[list]) return false;
+            Money -= EquipmentCosts[list];
+            Equipment.Add(list);
+            Save();
+            return true;
+        }
+
         // 0 when there is no bigger room
         public int NextRoomCost => Room < RoomCosts.Length ? RoomCosts[Room] : 0;
 
@@ -281,6 +293,7 @@ namespace GtagPizzaSim
             Court.Clear();
             soldAsIs.Clear();
             Ads.Clear();
+            Equipment.Clear();
             sneaked.Clear();
             sneakedFor = 0;
             SalvagedBefore = false;
@@ -322,6 +335,7 @@ namespace GtagPizzaSim
                 "sales=" + string.Join(",", sales),
                 "room=" + Room,
                 "ads=" + string.Join(",", Ads),
+                "equipment=" + string.Join(",", Equipment),
                 "sneaked=" + string.Join(",", sneaked),
                 "sneakedfor=" + sneakedFor,
                 "suits=" + Court.Save(),

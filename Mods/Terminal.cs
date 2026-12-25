@@ -26,6 +26,10 @@ namespace GtagPizzaSim
         const float RowPadding = 0.01f;   // the name and count sit this far inside the row's outline
         static readonly Vector2 LogOffAt = new Vector2(-0.135f, -0.16f);
         static readonly Vector2 LogOffSize = new Vector2(0.13f, 0.034f);
+        static readonly Vector2 EquipmentAt = new Vector2(0.002f, -0.16f);
+        static readonly Vector2 EquipmentSize = new Vector2(0.12f, 0.034f);
+        static readonly Vector2 MoneyAt = new Vector2(0.16f, 0.09f);
+        static readonly Vector2 MoneySize = new Vector2(0.11f, 0.03f);
         static readonly Vector2 MapAt = new Vector2(0f, 0.02f);
         const float MapWidth = 0.4f;
         static readonly Vector2 PromptAt = new Vector2(-0.03f, -0.12f);
@@ -62,6 +66,10 @@ namespace GtagPizzaSim
         readonly TextMeshPro[] counts = new TextMeshPro[Night.TaskNames.Length];
         readonly Transform[] bars = new Transform[Night.TaskNames.Length];
         readonly GameObject logOff;
+        readonly GameObject equipmentPage;
+        readonly GameObject[] offers = new GameObject[Night.EquipmentNames.Length];
+        readonly TextMeshPro[] offerLabels = new TextMeshPro[Night.EquipmentNames.Length];
+        readonly TextMeshPro money;
         readonly VentMap map;
         readonly GameObject ventPage;
         readonly TextMeshPro prompt;
@@ -113,6 +121,21 @@ namespace GtagPizzaSim
                 counts[i] = Label(tp, "", at, inside, FontStyles.Bold, TextAlignmentOptions.Right);
             }
             logOff = Labelled(tp, "LOG OFF", LogOffAt, LogOffSize, night.LogOff);
+            Labelled(tp, "EQUIPMENT", EquipmentAt, EquipmentSize, () => night.ShowTab(Night.EquipmentTab));
+
+            equipmentPage = t.Child("Equipment").gameObject;
+            Transform ep = equipmentPage.transform;
+            for (int i = 0; i < offers.Length; i++)
+            {
+                int list = i;
+                Vector2 at = new Vector2(RowX, RowY[i]);
+                Transform offer = Outlined(ep, at, RowSize, () => night.BuyEquipment(list));
+                offerLabels[i] = Label(ep, Night.EquipmentNames[i] + "<pos=84%>$" + Progress.EquipmentCosts[i], at, inside, FontStyles.Normal, TextAlignmentOptions.Left);
+                offerLabels[i].transform.SetParent(offer, true);
+                offers[i] = offer.gameObject;
+            }
+            Labelled(ep, "BACK", LogOffAt, LogOffSize, () => night.ShowTab(Night.TasksTab));
+            money = Label(t, "", MoneyAt, MoneySize, FontStyles.Bold, TextAlignmentOptions.Right);
 
             map = new VentMap(t, MapAt, MapWidth, line, fill, face, night.PlaceLure);
 
@@ -157,11 +180,21 @@ namespace GtagPizzaSim
             if (ready && !night.Closed)
             {
                 int tab = night.Tab;
+                bool equipment = tab == Night.EquipmentTab;
                 for (int i = 0; i < TabNames.Length; i++)
                 {
-                    tabFills[i].SetActive(i == tab);
-                    tabLabels[i].color = i == tab ? Crt.Glass : Crt.Ink;
+                    bool open = i == (equipment ? Night.TasksTab : tab);
+                    tabFills[i].SetActive(open);
+                    tabLabels[i].color = open ? Crt.Glass : Crt.Ink;
                 }
+
+                equipmentPage.SetActive(equipment);
+                for (int i = 0; i < offers.Length; i++)
+                {
+                    offers[i].SetActive(!night.Owns(i));
+                    offerLabels[i].color = night.Money >= Progress.EquipmentCosts[i] ? Crt.Ink : Crt.Dim;
+                }
+                money.Show(equipment || tab == Night.TasksTab ? "$" + night.Money : "");
 
                 tasksPage.SetActive(tab == Night.TasksTab);
                 if (tab == Night.TasksTab)
