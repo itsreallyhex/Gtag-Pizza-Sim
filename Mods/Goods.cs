@@ -33,16 +33,22 @@ namespace GtagPizzaSim
             new Good(302, "DeluxeConcertStage", 810) { Stands = true, Name = "the concert stage", Holds = 4, From = 2, Carries = 3, Room = 2 },
             new Good(303, "BallpitTower", 750) { Stands = true, Entertainment = 6, Risk = 3 },
             new Good(304, "LadderTower", 900) { Stands = true, Entertainment = 7, Risk = 4 },
+            new Good(307, "LemonadeClown", 390) { Stands = true, Atmosphere = 3, Entertainment = 1, Revenue = 1 },
+            new Good(308, "FruitPunchClown", 490) { Stands = true, Atmosphere = 3, Entertainment = 2, Revenue = 1 },
+            new Good(309, "NeonJukebox", 1000) { Stands = true, Safe = true, Entertainment = 5, Revenue = 5 },
             new Good(312, "RockstarFreddy", 2000) { Stands = true, Name = "Rockstar Freddy", Weight = 3, Entertainment = 7, Risk = 1 },
             new Good(313, "RockstarBonnie", 2000) { Stands = true, Name = "Rockstar Bonnie", Weight = 3, Entertainment = 7, Risk = 1 },
             new Good(314, "RockstarChica", 2000) { Stands = true, Name = "Rockstar Chica", Weight = 3, Entertainment = 7, Risk = 1 },
             new Good(315, "RockstarFoxy", 2500) { Stands = true, Name = "Rockstar Foxy", Weight = 3, Entertainment = 8, Risk = 1 },
+            new Good(405, "EggBaby", 6000) { Stands = true, Atmosphere = 5, Entertainment = 5 },
+            new Good(407, "GravityVortex", 9000) { Stands = true, Room = 2, Entertainment = 9, Revenue = 5, Risk = 5 },
             new Good(408, "OrvilleElephant", 4100) { Stands = true, Name = "Orville Elephant", Weight = 2, Atmosphere = 1, Entertainment = 7, Revenue = 1 },
             new Good(409, "PrizeKing", 7770) { Stands = true, Entertainment = 3, Revenue = 8 },
             new Good(410, "SecurityPuppet", 12500) { Stands = true, Entertainment = 7 },
             new Good(412, "MusicMan", 19000) { Stands = true, Name = "Music Man", Weight = 3, Entertainment = 9, Risk = 1 },
             new Good(413, "ElChip", 32000) { Stands = true, Name = "El Chip", Weight = 3, Atmosphere = 7, Entertainment = 7 },
             new Good(414, "FuntimeChica", 71000) { Stands = true, Name = "Funtime Chica", Weight = 3, Atmosphere = 9, Entertainment = 9, Revenue = 9 },
+            new Good(415, "Pickles", 15) { Stands = true, Safe = true },
         };
 
         public readonly int Number;   // FNAF 6's: the catalog x 100 + the place in it
@@ -60,7 +66,7 @@ namespace GtagPizzaSim
         public int Entertainment { get; private set; }
         public int Revenue { get; private set; }
         public int Risk { get; private set; }        // of being sued, before what a sale adds
-        public bool Safe { get; private set; }       // the one that stands and still adds none on sale
+        public bool Safe { get; private set; }       // stands and still adds none on sale
         public bool Wears => Stands && Holds == 0 && !Safe;
 
         public int Catalog => Number / 100;

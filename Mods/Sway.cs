@@ -16,6 +16,7 @@ namespace GtagPizzaSim
             ["Neddbear"] = 0.64f, ["OrvilleElephant"] = 0.64f,
             ["RockstarFreddy"] = 0.64f, ["RockstarBonnie"] = 0.6f, ["RockstarChica"] = 0.6f, ["RockstarFoxy"] = 0.67f,
             ["MusicMan"] = 0.6f, ["ElChip"] = 0.6f, ["FuntimeChica"] = 0.67f,
+            ["NeonJukebox"] = 0.67f,   // only its eyes
         };
 
         readonly SkinnedMeshRenderer poses;   // the bigger ones'; the rest below is for the others
