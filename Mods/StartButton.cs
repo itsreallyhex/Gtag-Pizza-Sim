@@ -103,19 +103,29 @@ namespace GtagPizzaSim
             void Update()
             {
                 if (Updater.Now == Updater.Step.Got) Updater.PutInPlace(letGo);
-                update.SetActive(Updater.CanFetch);
+                update.SetActive(Updater.CanFetch || CouldNotLook);
                 text.Show(Words());
             }
 
+            bool CouldNotLook => Updater.DllAlone && Updater.Now == Updater.Step.Idle && missing != "";
+
+            // with the DLL alone they never had a zip, and at first every file is missing
             string Words()
             {
+                bool alone = Updater.DllAlone, all = missing == "";
+                string press = "\nPRESS " + Updater.Verb;
                 switch (Updater.Now)
                 {
-                    case Updater.Step.Offered: return missing == "" ? "AN UPDATE IS READY, " + Updater.Size : missing + "\nPRESS " + Updater.Verb + ", " + Updater.Size;
+                    case Updater.Step.Offered:
+                        if (alone) return (all ? "NEW GAME FILES ARE READY" : "THE GAME FILES ARE NOT HERE YET") + press + ", " + Updater.Size;
+                        return (all ? "AN UPDATE IS READY" : missing + press) + ", " + Updater.Size;
                     case Updater.Step.Getting: return "DOWNLOADING " + Updater.Percent + "%";
-                    case Updater.Step.Done: return "UPDATED\nRESTART THE GAME";
-                    case Updater.Step.Failed: return "THE UPDATE FAILED\nPRESS IT TO TRY AGAIN";
-                    default: return missing == "" ? "" : missing + "\nUNPACK THE WHOLE ZIP AGAIN";
+                    case Updater.Step.Done: return (alone ? "ALL FILES ARE HERE" : "UPDATED") + "\nRESTART THE GAME";
+                    case Updater.Step.Failed: return (alone ? "THE DOWNLOAD STOPPED" : "THE UPDATE FAILED") + "\nPRESS IT TO CONTINUE";
+                    default:
+                        if (all) return "";
+                        if (!alone) return missing + "\nUNPACK THE WHOLE ZIP AGAIN";
+                        return CouldNotLook ? "NO INTERNET?" + press + " TO LOOK AGAIN" : "LOOKING FOR THE GAME FILES";
                 }
             }
         }

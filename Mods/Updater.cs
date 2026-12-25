@@ -33,9 +33,11 @@ namespace GtagPizzaSim
 #if MONKEFORGE
         // MonkeForge gets the DLL alone and does its updates: this only gets the files that belong to it
         public const string Verb = "DOWNLOAD";
+        public static readonly bool DllAlone = true;
         static string from = Releases + "download/v" + PluginInfo.Version + "/GtagPizzaSim.zip";
 #else
         public const string Verb = "UPDATE";
+        public static readonly bool DllAlone = false;
         // the newest release's zip; "" keeps all this off
         static string from = Releases + "latest/download/GtagPizzaSim.zip";
 #endif
@@ -81,6 +83,7 @@ namespace GtagPizzaSim
 
         public static void Fetch()
         {
+            if (step == Step.Idle) Look();   // it could not look before
             if (!CanFetch) return;
             Run(Step.Getting, Step.Failed, () =>
             {
