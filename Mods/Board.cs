@@ -35,7 +35,7 @@ namespace GtagPizzaSim
             this.sheet = sheet;
             this.onDone = onDone;
             root = panel.Root.Child("Summary");
-            board = Sheet.Look(sheet.Picture(root, null, Sheet.Page, 0f));
+            board = sheet.Slot(root, Sheet.Page, 0f);
             great = sheet.Picture(root, "great", GreatAt, 0.0005f).gameObject;
             great.SetActive(false);
             panel.Add(new MenuButton(root, panel.Paint(Crt.Line), Sheet.Middle(ContinueAt), ContinueAt.size * Sheet.Metres, "CONTINUE", 0.13f, Continue));

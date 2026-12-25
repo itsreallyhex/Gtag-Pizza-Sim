@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace GtagPizzaSim
@@ -64,15 +65,14 @@ namespace GtagPizzaSim
         public void Dispose()
         {
             Clear();
-            if (material != null) Object.Destroy(material);
+            MaterialUtilities.Destroy(material);
             material = null;
             alpha = 0f;
         }
 
         void Clear()
         {
-            foreach (GameObject q in quads.Values)
-                if (q != null) Object.Destroy(q);
+            MaterialUtilities.Destroy(quads.Values.ToArray());
             quads.Clear();
         }
 

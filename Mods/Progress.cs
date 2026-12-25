@@ -10,11 +10,12 @@ using Random = UnityEngine.Random;
 
 namespace GtagPizzaSim
 {
-    // How the week ends, by who got in: all four, some, nobody. Too much liability risk gets the owner blacklisted; spending the last money on lawsuits is bankruptcy.
+    // How the week ends, by who got in: all four, some, nobody. Too much liability risk ends it blacklisted, spending the
+    // last money on lawsuits bankrupt.
     // FNAF 6's Mediocrity is for never investing in the restaurant; here it is for nobody getting in.
     public enum Ending { Completion, Fired, Mediocrity, Bankruptcy, Blacklisted }
 
-    // What the player has done, kept between sessions as key=value lines in the mod's folder.
+    // What the player has done, kept between sessions as key=value lines next to the game.
     public sealed class Progress
     {
         public const int LastNight = 6;
@@ -35,7 +36,7 @@ namespace GtagPizzaSim
         public List<string> Kept { get; private set; } = new List<string>();   // who the salvages kept so far
         public int Money { get; private set; } = StartMoney;
         public List<string> Owned { get; private set; } = new List<string>();   // what the catalog sold, by Good.Id
-        // The numbers of the five things on sale today, picked from FNAF 6's whole catalog, so most are things not in the shop yet; none on day 1.
+        // Good.Number of today's five sales, from FNAF 6's whole catalog, so most are not in the shop; none on day 1.
         int[] sales = new int[0];
         int shocks;   // in the last salvage; not saved, as a day left halfway starts over
         public int Room { get; private set; }   // the pizzeria's upgrades so far, 0 to 2
@@ -128,8 +129,8 @@ namespace GtagPizzaSim
             Save();
         }
 
-        // Moves on to the next night, with the day's money; false after the last one. The save then stays on Saturday, so the night and its ending
-        // can be played again; NEW GAME starts the week over.
+        // Moves on to the next night, with the day's money. False after the last one: the save stays on Saturday, so the
+        // night and its ending can be played again.
         public bool SurviveNight()
         {
             if (Night == LastNight) return false;

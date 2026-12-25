@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace GtagPizzaSim
 {
-    // Pictures by name from <game>\GtagPizzaSim\pictures\<folder>\<name>.jpg, kept until Dispose.
+    // Pictures by name from pictures\<folder>\<name>.jpg in the mod's folder, kept until Dispose.
     public sealed class Pictures
     {
         readonly string folder;

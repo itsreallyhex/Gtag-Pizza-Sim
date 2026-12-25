@@ -23,8 +23,8 @@ namespace GtagPizzaSim
         const float AfterLine = 0.8f;        // black a moment after the line, before the move
         static readonly Color Red = new Color(0.7f, 0f, 0f);
 
-        // The shock, timed from FNAF 6's salvage footage: a white flash, the lamp flickering out, dark while the animatronic is put back
-        // in its default pose, then the lamp slowly back. It also starts it over.
+        // The shock, timed from FNAF 6's footage: a white flash, the lamp flickering out, dark while the animatronic is put
+        // back in its default pose, then the lamp slowly back.
         const float ShockCooldown = 5f;      // from the press
         const float FlashMost = 0.8f;
         const float FlashOut = 0.3f;         // seconds for the flash to fade
@@ -57,8 +57,7 @@ namespace GtagPizzaSim
 
         static readonly Vector3 SlideSeat = new Vector3(0f, 500f, 120f);
 
-        // the salvage room is extra dark, so only the lamp shows the animatronic: in VR any move is easy to spot, so the dark has to hide it.
-        // The glow's colour is FNAF 6's, measured from the footage.
+        // extra dark, so only the lamp shows the animatronic: in VR any move is easy to spot. The glow's colour is FNAF 6's.
         readonly Place salvage = new Place("salvage.bundle", "Salvage", new Vector3(0f, 500f, 60f), 1f, 0.6f,
             new Vector4(0.003f, 0.003f, 0.0035f, 0f), new Vector4(0.006f, 0.005f, 0.004f, 0f), "L_Lamp", new Color(0.2f, 0.084f, 0.0024f), 1.5f);
         // real size: the player stands on the chair to be above the desk, as on the salvage room's chair
@@ -93,7 +92,7 @@ namespace GtagPizzaSim
         // and the head's height once settled on each room's chair (the spawns are higher, for the player to drop from).
         const float JumpscareDistance = 2.3f;
         const float SalvageSeated = 1.3f;
-        const float SalvageLift = 0.3f;   // the salvage lunges were made for a head at 1 m: the table and chair have been raised since
+        const float SalvageLift = 0.3f;   // the salvage lunges were made for a head at 1 m
         const float OfficeSeated = 1.05f;
         // what the office chair faces: the CRT's glow, since CRT_Screen's own position is the middle of the room
         const string Desk = "LightPos_L_ScreenGlow";
@@ -729,7 +728,7 @@ namespace GtagPizzaSim
         }
 
         // On unload there is no time to wait for a map to load.
-        // shortcut: a map with its own scene may not be there yet when the player lands; fine for the forest, revisit if reloads happen elsewhere.
+        // shortcut: a map with its own scene may not be there yet when the player lands; revisit if reloads happen outside the forest.
         public void Dispose()
         {
             if (mapZones != null && GTPlayer.Instance != null)

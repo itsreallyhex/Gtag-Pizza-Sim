@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GtagPizzaSim
 {
-    // A room's background loops, from <game>\GtagPizzaSim\voices\Ambience. Low enough that voice lines play over them.
+    // A room's background loops, from the Ambience sounds. Low enough that voice lines play over them.
     public sealed class Ambience
     {
         readonly string[] names;

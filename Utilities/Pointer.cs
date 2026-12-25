@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GtagPizzaSim
 {
-    // The red ray from the right hand that the clipboard, the held menus and blueprint mode are used with, by one of them each frame.
+    // The red ray from the right hand, for the clipboard, the held menus and blueprint mode; one of them uses it each frame.
     public sealed class Pointer
     {
         const float Reach = 1.5f;
@@ -16,8 +16,8 @@ namespace GtagPizzaSim
         Transform dot;
         int drawnFrame = -1;
 
-        // Draws the ray up to a flat panel, or at full reach when it misses (showMiss off: not at all). True with the hit point when it lands on the
-        // panel: from its front, within reach and inside `half` around `centre` (along `right` and `up`).
+        // Draws the ray up to a flat panel, or at full reach when it misses (showMiss off: not at all). True with the hit point
+        // when it lands on it: from its front, within reach and inside `half` around `centre` (along `right` and `up`).
         public bool Aim(Vector3 onPanel, Vector3 front, Vector3 centre, Vector2 half, Vector3 right, Vector3 up, out Vector3 hit, bool showMiss = true)
         {
             Vector3 origin = Ray.origin, dir = Ray.direction;

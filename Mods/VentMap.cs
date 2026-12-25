@@ -7,7 +7,7 @@ namespace GtagPizzaSim
     // ducts at the two openings and YOU between them. A move lights its room; the audio lure fills its reach.
     public sealed class VentMap
     {
-        // fractions of the map picture's width and height, measured on vent_map_labelled.png
+        // fractions of the map picture's width and height
         static readonly float[] Col = { 0.0435f, 0.2696f, 0.4978f, 0.7283f, 0.9565f };
         static readonly float[] Row = { 0.0835f, 0.499f, 0.9145f };
         static readonly Vector2[] At =

@@ -11,7 +11,7 @@ namespace GtagPizzaSim
     // tabs and their pages, the ads, the night's totals, and the gauge on the switch box.
     public sealed class Terminal
     {
-        const float TextSize = 0.16f;    // letters about 16 mm high, as in the mock
+        const float TextSize = 0.16f;    // letters about 16 mm high
         const float SmallText = 0.12f;
         static readonly Vector2 FrameInset = new Vector2(0.03f, 0.03f);
         static readonly string[] TabNames = { "TASKS", "MOTION D.", "AUDIO", "VENT" };
@@ -211,10 +211,9 @@ namespace GtagPizzaSim
 
         public void Dispose()
         {
-            if (panel != null) UnityEngine.Object.Destroy(panel);
             adPictures.Dispose();
             gauge.Dispose();
-            MaterialUtilities.Destroy(screen, face, line, dim, fill, adLook);
+            MaterialUtilities.Destroy(panel, screen, face, line, dim, fill, adLook);
         }
 
         // in front of the pressable parts' top face, by `by`

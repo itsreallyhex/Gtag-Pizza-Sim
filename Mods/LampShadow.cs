@@ -45,7 +45,7 @@ namespace GtagPizzaSim
         public void Dispose()
         {
             Off();
-            if (map != null) Object.Destroy(map);
+            MaterialUtilities.Destroy(map);
             map = null;
             draw?.Release();
             draw = null;

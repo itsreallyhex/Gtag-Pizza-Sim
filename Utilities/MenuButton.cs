@@ -20,24 +20,24 @@ namespace GtagPizzaSim
         public bool Hovered { get; private set; }
 
         // onPress: null for one that is held, not clicked
-        public MenuButton(Transform panel, Material outline, Vector2 at, Vector2 size, string text, float textSize, Action onPress)
+        public MenuButton(Transform panel, Material outline, Vector2 at, Vector2 size, string text, float textSize, Action onPress) : this(panel, at, size, Crt.Glass, onPress)
         {
-            this.onPress = onPress;
-            half = size / 2f;
-            face = MaterialUtilities.Unlit(Crt.Glass);
-            Root = panel.Child("Button", new Vector3(at.x, at.y, -0.001f));
             MaterialUtilities.Quad(Root, face, Vector3.zero, size);
             MaterialUtilities.Frame(Root, outline, new Vector3(0f, 0f, -0.001f), size, Outline);
             Label = TextUtilities.Label(Root, text, textSize, size, new Vector3(0f, 0f, -0.0015f), FontStyles.Bold, color: Crt.Ink);
         }
 
-        public MenuButton(Transform panel, Vector2 at, Vector2 size, Action onPress)
+        public MenuButton(Transform panel, Vector2 at, Vector2 size, Action onPress) : this(panel, at, size, Color.white, onPress)
+        {
+            aimed = MaterialUtilities.Frame(Root, face, new Vector3(0f, 0f, -0.0005f), size, Outline).gameObject;
+        }
+
+        MenuButton(Transform panel, Vector2 at, Vector2 size, Color color, Action onPress)
         {
             this.onPress = onPress;
             half = size / 2f;
-            face = MaterialUtilities.Unlit(Color.white);
+            face = MaterialUtilities.Unlit(color);
             Root = panel.Child("Button", new Vector3(at.x, at.y, -0.001f));
-            aimed = MaterialUtilities.Frame(Root, face, new Vector3(0f, 0f, -0.0005f), size, Outline).gameObject;
         }
 
         // on: the pointer hits the panel, at hit

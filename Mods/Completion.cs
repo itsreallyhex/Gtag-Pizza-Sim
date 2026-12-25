@@ -8,7 +8,7 @@ namespace GtagPizzaSim
     // comes back on, then the place heats up and burns around the player while he speaks.
     public sealed class Completion
     {
-        // The whole sound is one track; the times below are where Henry's lines start in it, with the picture the game shows on each.
+        // The whole sound is one track. The times are where Henry's lines start in it, each with the picture the game shows.
         const string Track = "ending_full";
         const string Cursor = "cursor";
         const float ScreenOn = 47.1f;
@@ -34,7 +34,6 @@ namespace GtagPizzaSim
         const float MemoryDrift = 0.06f;   // metres a second
 
         // the footage's thermometer reads about the track's seconds, a degree a second, and it burns from 100
-        const float CoolHeat = 60f;
         const float BurnFor = 25f;         // seconds from the first glow to the full fire
         const float FireStrength = 3f;
         const float FireRange = 5f;
@@ -157,7 +156,7 @@ namespace GtagPizzaSim
 
         void Burn(float t)
         {
-            gauge.Show(Mathf.Max(CoolHeat, t), 0f);
+            gauge.Show(Mathf.Max(Night.CoolHeat, t), 0f);
             float burning = Mathf.Clamp01((t - Night.HotHeat) / BurnFor);
             for (int i = 0; i < fires.Length; i++)
             {

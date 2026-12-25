@@ -34,7 +34,7 @@ namespace GtagPizzaSim
         const float KillEvery = 5f;
         const float RattleEvery = 3f;   // while one waits at an opening, a loud vent sound 1 time in 3
         const float HeatStepEvery = 0.5f;
-        const float CoolHeat = 60f;
+        internal const float CoolHeat = 60f;
         internal const float HotHeat = 100f;
         const float MaxHeat = 120f;
         const float VeilMost = 0.35f;
@@ -321,7 +321,7 @@ namespace GtagPizzaSim
         // somebody to attack, whether or not anyone got in; false when nobody hunts
         internal bool DevKill()
         {
-            killer = Killer ?? hunters.Find(h => true);
+            killer = Killer ?? hunters.FirstOrDefault();
             return killer != null;
         }
 

@@ -45,7 +45,7 @@ namespace GtagPizzaSim
         // scale: rooms are modelled at human size. In VR the eyes judge real size, so 1 looks right; less only lifts a
         // floor-standing gorilla's eyes (about 0.7 m up) to a desk.
         // fill: a soft light from the viewer on the animatronics only, so they read in a room kept black.
-        // lamp: the room light that glows in the haze (its colour at the lamp, its radius in metres) and which casts the animatronic's shadow; null for none.
+        // lamp: the light that casts the animatronic's shadow and glows in the haze (glow: its colour there; glowRadius: metres); null for none.
         public Place(string resource, string prefabName, Vector3 where, float scale, float lightGain, Vector4 ambient, Vector4 fill,
             string lamp = null, Color glow = default, float glowRadius = 0f)
         {
@@ -148,7 +148,7 @@ namespace GtagPizzaSim
 
         public void Unload()
         {
-            if (root != null) Object.Destroy(root);
+            MaterialUtilities.Destroy(root);
             root = null;
             lights = null;
             LampIndex = -1;

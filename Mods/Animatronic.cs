@@ -12,7 +12,7 @@ namespace GtagPizzaSim
         public Color EyeGlow;
     }
 
-    // An animatronic from its bundle, a local file beside the game like the voice lines: the found models stay out of the mod.
+    // An animatronic from its bundle in the mod's folder, like the voice lines: the found models stay out of the DLL.
     // Loaded once and kept, shown only while it stands in a room. What sets each one apart is filled in by Cast.
     public sealed class Animatronic
     {
@@ -29,7 +29,7 @@ namespace GtagPizzaSim
         public readonly string Name;
         public float Scale;                  // model units to room metres
         public string[] Shifts;              // the poses it can move to on the table; one at random before each attack
-        public float MeanWait;               // seconds of staring right at the clipboard before it moves, and again before it attacks, on average
+        public float MeanWait;               // average seconds of reading before it moves, and again before it attacks
         public string Presence;              // the sound that gives it away once the player has missed its move; null for none
         public string AfterSalvage;          // its line in the dark once kept; null for none
         public string[] SalvageDeathLines;
@@ -102,7 +102,7 @@ namespace GtagPizzaSim
                 Light = new GameObject("AttackLight").AddComponent<Light>();
                 Light.transform.SetParent(body.transform, false);
                 Light.type = LightType.Point;
-                Light.color = new Color(1f, 0.8f, 0.6f);   // the preview's
+                Light.color = new Color(1f, 0.8f, 0.6f);
                 Light.intensity = AttackLight;
                 Light.range = 4f;
                 Light.enabled = false;
@@ -259,7 +259,7 @@ namespace GtagPizzaSim
 
         public void Unload()
         {
-            if (body != null) Object.Destroy(body);
+            MaterialUtilities.Destroy(body);
             body = null;
             animation = null;
             Renderers = null;

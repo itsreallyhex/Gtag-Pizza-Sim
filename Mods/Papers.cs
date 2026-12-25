@@ -42,7 +42,7 @@ namespace GtagPizzaSim
             sheet = new Sheet(panel, "Legal");
             root = panel.Root.Child("Papers");
             sheet.Picture(root, "sheet", Sheet.Page, 0f);
-            helpy = Sheet.Look(sheet.Picture(root, null, HelpyAt, 0.0003f));
+            helpy = sheet.Slot(root, HelpyAt, 0.0003f);
             Transform picture = sheet.Picture(root, null, PaperAt, 0.0005f);
             paper = Sheet.Look(picture);
             paperShown = picture.gameObject;

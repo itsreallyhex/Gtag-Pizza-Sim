@@ -9,7 +9,7 @@ namespace GtagPizzaSim
     public sealed class Sway
     {
         const float SwingTime = 2f / 3f;   // from one side to the other
-        // The bigger ones' seconds there and back, timed on the walkthrough for the first three; the rest are not in it, so theirs are guesses.
+        // The bigger ones' seconds there and back: the first three timed on footage, the rest guesses.
         static readonly Dictionary<string, float> Loops = new Dictionary<string, float>
         {
             ["HappyFrog"] = 0.67f, ["MrHippo"] = 0.63f, ["Pigpatch"] = 0.57f,
@@ -56,7 +56,7 @@ namespace GtagPizzaSim
             {
                 case "MrHugs": return new Sway(thing, body, Vector3.up, 13.6f, 1.6f, 0f);
                 case "MrCanDo": return new Sway(thing, "MrCanDo_Swing_junk_MrCanDo", Vector3.forward, 4.3f, 0f, 0.8f);   // the balloon on its string
-                case "BucketBob": return new Sway(thing, body, Vector3.up, 7f, 0f, 0f);
+                case "BucketBob":
                 case "PanStan": return new Sway(thing, body, Vector3.up, 7f, 0f, 0f);
                 case "NumberOneCrate": return new Sway(thing, body, Vector3.up, 5f, 0f, 0f);
                 default: return Loops.TryGetValue(id, out float loop) ? new Sway(thing, id, loop) : null;

@@ -35,7 +35,7 @@ namespace GtagPizzaSim
         static readonly Rect HelpAt = new Rect(22f, 84f, 246f, 112f);
         static readonly Color Ink = new Color32(20, 48, 112, 255);
         const float PutBackFor = 1.2f;   // seconds held
-        const float MoneyPerSecond = 60f;   // FNAF 6 counts the money down; a lot of it goes faster, or an animatronic would take a minute
+        const float MoneyPerSecond = 60f;   // FNAF 6 counts the money down; a lot goes faster, or it would take a minute
         const float MoneyRush = 2f;
         const int MostRisk = 9;   // the pictures' last
 
@@ -83,11 +83,11 @@ namespace GtagPizzaSim
             shop = panel.Root.Child("Shop");
             sheet.Picture(shop, "page", Sheet.Page, 0f);
             sheet.Picture(shop, "day_" + saved.Night, DayAt, 0.0005f);
-            tabs = Sheet.Look(sheet.Picture(shop, null, TabsAt, 0.0005f));
+            tabs = sheet.Slot(shop, TabsAt, 0.0005f);
             tabButtons = TabAt.Select((at, i) => sheet.Button(shop, null, at, () => OpenCatalog(i + 1))).ToArray();
-            item = Sheet.Look(sheet.Picture(shop, null, ItemAt, 0.0005f));
-            stats = Sheet.Look(sheet.Picture(shop, null, StatsAt, 0.0005f));
-            risk = Sheet.Look(sheet.Picture(shop, null, RiskAt, 0.0008f));
+            item = sheet.Slot(shop, ItemAt, 0.0005f);
+            stats = sheet.Slot(shop, StatsAt, 0.0005f);
+            risk = sheet.Slot(shop, RiskAt, 0.0008f);
             Transform note = sheet.Picture(shop, null, WarningAt, 0.0008f);
             warning = Sheet.Look(note);
             warned = note.gameObject;
@@ -97,7 +97,7 @@ namespace GtagPizzaSim
             right = sheet.Button(shop, null, RightAt, () => Turn(1));
             sheet.Button(shop, null, ModeAt, () => Show(true));
             money = Money(shop);
-            waiting = Sheet.Text(shop, WaitingAt, 0.09f, TextAlignmentOptions.Center, Color.white, FontStyles.Bold);
+            waiting = Sheet.Text(shop, WaitingAt, SmallText, TextAlignmentOptions.Center, Color.white, FontStyles.Bold);
 
             blueprint = panel.Root.Child("Blueprint");
             sheet.Picture(blueprint, "blueprint", Sheet.Page, 0f);
@@ -194,7 +194,7 @@ namespace GtagPizzaSim
             sheet.Set(tabs, Tabs(g.Catalog, open));
         }
 
-        // Blueprint mode: what the ray is on, or the bigger room while there is one; who is on stage, or who could go on the chosen place.
+        // Blueprint mode: what the ray is on, or else the bigger room; who is on stage, or who could go on the chosen place.
         public void Tell(string thing, string onStage, List<Good> canStand)
         {
             bool known = thing != null && sheet.Has("place_" + thing);   // a table has none

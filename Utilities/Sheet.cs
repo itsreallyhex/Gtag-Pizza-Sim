@@ -47,6 +47,9 @@ namespace GtagPizzaSim
             return MaterialUtilities.Quad(page, look, new Vector3(middle.x, middle.y, -over), at.size * Metres);
         }
 
+        // a piece of the page whose picture is Set later
+        public Material Slot(Transform page, Rect at, float over) => Look(Picture(page, null, at, over));
+
         // name: its own picture; null when it is drawn on the page already
         public GameObject Button(Transform page, string name, Rect at, Action onPress)
         {

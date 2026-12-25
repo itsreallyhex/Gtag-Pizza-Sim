@@ -145,7 +145,7 @@ namespace GtagPizzaSim
             for (int i = 1; place.Find("Table_" + i) != null; i++) Add(place.Find("Table_" + i), null);
             foreach (Good g in Good.All.Where(g => g.Stands))
             {
-                // The first spots are day 1's room's. The bigger ones have their own for some; the rest go as far from the back wall as there.
+                // Without a spot of its own in a bigger room, a thing goes as far from the back wall as in day 1's.
                 Transform thing = place.Find(g.Id), first = place.Find("Spot_" + g.Id);
                 if (thing == null)
                 {
@@ -177,7 +177,7 @@ namespace GtagPizzaSim
             foreach (Piece p in pieces) p.Shown = p.Good == null || !p.Act && saved.Owned.Contains(p.Id) && !saved.Replaced(p.Good);
             SetStages();
             if (saved.OnStage == null) Fill(spots);
-            foreach (Piece p in pieces.Where(p => p.Shown && p.Moves))
+            foreach (Piece p in Loose)
             {
                 bool known = saved.Layout.TryGetValue(p.Id, out Vector3 at);
                 Move(p, known ? new Vector3(room.position.x + at.x, floor, room.position.z + at.y) : p.Home, known ? at.z : 0f);
@@ -206,7 +206,7 @@ namespace GtagPizzaSim
                 foreach (Piece old in pieces.Where(q => q.Shown && q.Good != null && saved.Replaced(q.Good))) old.Shown = false;
                 SetStages();
                 Fill(spots.Where(s => s.Stage == p));
-                foreach (Piece q in pieces.Where(q => q.Shown && q.Moves && OnStages(q)).ToList()) Settle(q);
+                foreach (Piece q in Loose.Where(OnStages).ToList()) Settle(q);
             }
             else
             {
@@ -275,7 +275,7 @@ namespace GtagPizzaSim
         public void ShowPlaces(bool on)
         {
             if (!on) Pick(null);
-            foreach (Spot s in spots.Where(s => s.Stage.Shown))
+            foreach (Spot s in Places)
             {
                 bool lit = s == aimedSpot || s == picking;
                 s.Mark.gameObject.SetActive(on && (lit || s.Act == null));
@@ -342,13 +342,13 @@ namespace GtagPizzaSim
             Piece found = null;
             Spot place = null;
             distance = reach;
-            foreach (Piece p in pieces.Where(p => p.Shown && p.Moves))
+            foreach (Piece p in Loose)
             {
                 if (!Under(p, ray, distance, out float d)) continue;
                 found = p;
                 distance = d;
             }
-            foreach (Spot s in spots.Where(s => s.Stage.Shown))
+            foreach (Spot s in Places)
             {
                 var box = new Bounds(s.At + Vector3.up * MarkSize.y / 2f, new Vector3(MarkSize.x, MarkSize.y, MarkFront * 2f));
                 if (!box.IntersectRay(ray, out float d) || d < 0f || d >= distance) continue;
@@ -390,7 +390,7 @@ namespace GtagPizzaSim
             from = aimed.At;
             fromYaw = aimed.Yaw;
             Vector3 hit = ray.GetPoint(distance);
-            height = Mathf.Min(hit.y, ray.origin.y - 0.15f);   // it slides on a plane under the hand, or the ray would never meet it
+            height = Mathf.Min(hit.y, ray.origin.y - 0.15f);   // under the hand, or the ray would never meet the plane it slides on
             grip = aimed.At - hit;
             Solid(false);
             ControllerUtilities.Click();
@@ -452,9 +452,14 @@ namespace GtagPizzaSim
 
         IEnumerable<Piece> Stages => pieces.Where(p => p.Holds > 0 && p.Shown);
 
+        IEnumerable<Spot> Places => spots.Where(s => s.Stage.Shown);
+
+        // what the player can move
+        IEnumerable<Piece> Loose => pieces.Where(p => p.Shown && p.Moves);
+
         bool OnStages(Piece p) => Stages.Any(s => s.Print.Hits(p.Print));
 
-        // The stages side by side at the middle of the back wall, the concert stage between the other two, and on them who the save says.
+        // The stages side by side at the middle of the back wall, the concert stage between the others, with who the save says on them.
         void SetStages()
         {
             List<Piece> row = Stages.OrderByDescending(s => s.Good.Carries).ThenBy(s => s.Holds).ToList();
@@ -514,8 +519,8 @@ namespace GtagPizzaSim
 
         void Save()
         {
-            saved.SetLayout(pieces.Where(p => p.Shown && p.Moves).ToDictionary(p => p.Id, p => new Vector3(p.At.x - room.position.x, p.At.z - room.position.z, p.Yaw)),
-                spots.Where(s => s.Stage.Shown && s.Act != null).ToDictionary(s => s.Name, s => s.Act.Id));
+            saved.SetLayout(Loose.ToDictionary(p => p.Id, p => new Vector3(p.At.x - room.position.x, p.At.z - room.position.z, p.Yaw)),
+                Places.Where(s => s.Act != null).ToDictionary(s => s.Name, s => s.Act.Id));
             List<string> lines = Stages.Select(s => spots.Count(p => p.Stage == s && p.Act != null) + " of " + s.Holds + " on " + s.Good.Name).ToList();
             List<string> waiting = Waiting.Select(p => p.Good.Name).ToList();
             if (waiting.Count > 0) lines.Add("Waiting for a stage: " + string.Join(", ", waiting.Take(NamedWaiting)) + (waiting.Count > NamedWaiting ? " and " + (waiting.Count - NamedWaiting) + " more" : ""));

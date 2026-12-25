@@ -137,12 +137,8 @@ namespace GtagPizzaSim
             TextUtilities.Label(page, text, 0.1f, new Vector2(0.07f, 0.02f), new Vector3(CaptionX + 0.035f, y, -0.001f),
                 FontStyles.Bold, TextAlignmentOptions.Left, Crt.Line);
 
-        MenuButton Button(float x, float y, Vector2 size, string text, float textSize, Action onPress)
-        {
-            var b = new MenuButton(page, line, new Vector2(x, y), size, text, textSize, onPress);
-            panel.Add(b);
-            return b;
-        }
+        MenuButton Button(float x, float y, Vector2 size, string text, float textSize, Action onPress) =>
+            panel.Add(new MenuButton(page, line, new Vector2(x, y), size, text, textSize, onPress));
     }
 #endif
 }

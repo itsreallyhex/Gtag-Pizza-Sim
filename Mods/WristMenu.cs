@@ -9,7 +9,7 @@ namespace GtagPizzaSim
     // the desktop view instead, clicked with the mouse; each side sees only its own.
     public sealed class WristMenu
     {
-        // metres. shortcut: a guess at "closer to the palm" (the old one sat 12 cm off it and 13 cm up the arm); tune it in VR
+        // metres. shortcut: a guess at "close to the palm"; tune it in VR
         static readonly Vector3 HandOffset = new Vector3(0.06f, 0f, -0.04f);
         static readonly Vector2 PanelSize = new Vector2(0.28f, 0.24f);
         const float HeaderY = 0.101f;
