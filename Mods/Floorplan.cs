@@ -177,12 +177,14 @@ namespace GtagPizzaSim
             foreach (Piece p in pieces) p.Shown = p.Good == null || !p.Act && saved.Owned.Contains(p.Id) && !saved.Replaced(p.Good);
             SetStages();
             if (saved.OnStage == null) Fill(spots);
-            foreach (Piece p in Loose)
+            // All in place first, or one the save has where another first stood is pushed off it. The new ones make way.
+            List<Piece> loose = Loose.OrderBy(p => saved.Layout.ContainsKey(p.Id)).ToList();
+            foreach (Piece p in loose)
             {
                 bool known = saved.Layout.TryGetValue(p.Id, out Vector3 at);
                 Move(p, known ? new Vector3(room.position.x + at.x, floor, room.position.z + at.y) : p.Home, known ? at.z : 0f);
-                if (p.Good != null && (!known || !Fits(p)) || OnStages(p)) Settle(p);
             }
+            foreach (Piece p in loose) if (p.Good != null || OnStages(p)) Settle(p);
             arranged = true;
             Save();
         }
