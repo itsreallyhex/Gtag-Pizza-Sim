@@ -9,7 +9,7 @@ namespace GtagPizzaSim
     // vents and come in when they hear you while their side is not lit, and it ends when every task is done and you log off.
     public sealed class Night
     {
-        public enum End { None, Caught, Overheated, LoggedOff }
+        public enum End { None, Caught, Overheated, LoggedOff, Insane }
 
         // the computer's tools: only one runs at a time
         public enum Tool { None, Motion, Lure, Silent }
@@ -75,11 +75,17 @@ namespace GtagPizzaSim
         const float LineEvery = 0.8f;
         const float Drumroll = 1.6f;
         const float TotalsMusic = 0.4f;
+        // Henry's hidden files, FNAF 6's: who owns Egg Baby holds the monitor's light, blue then, while switching the computer on
+        public static readonly string[] Files = { "SCUP", "RASC", "LEFTE", "HRY223" };
+        const string FilesTape = "Tape03";
+        const float FileEvery = 15f;
+        const float LightReach = 0.08f;   // of a hand from the light
         const int GotYou = 16;
         const int Left = -1;
         const int Right = 1;
         static readonly Color LensGlow = new Color(1f, 0.9f, 0.7f);
         static readonly Color LedGlow = new Color(0.1f, 1f, 0.2f);
+        static readonly Color SecretGlow = new Color(0.05f, 0.35f, 1f);
 
         // Where a move can go from each room: four picks at random, so a room listed twice is 50%. 12 and 13, the two
         // openings, decide by hearing and looking instead.
@@ -136,6 +142,8 @@ namespace GtagPizzaSim
         readonly Machine fan = new Machine();
         readonly Lever computerSwitch;
         readonly Lever fanSwitch;
+        readonly Renderer monitorLight;
+        readonly bool secret;   // the files can be opened
         readonly VentLamp leftLamp;
         readonly VentLamp rightLamp;
         readonly Transform crt;   // the middle of the screen, where the computer is heard from
@@ -159,6 +167,8 @@ namespace GtagPizzaSim
 
         float clock;
         float closedAt = -1f;
+        float filesAt = -1f;
+        float filesOver;
         float nextMove;
         float nextHear = HearEvery;
         float nextPush = PushBackEvery;
@@ -192,6 +202,8 @@ namespace GtagPizzaSim
 
             computerSwitch = new Lever(office, "Switch_Terminal", towardPlayer);
             fanSwitch = new Lever(office, "Switch_Fan", towardPlayer);
+            monitorLight = office.Find<Renderer>("CRT_LED");
+            secret = saved.Owned.Contains("EggBaby");
             office.Attach("Switch_Terminal", ToggleComputer, SwitchAtLeast, towardPlayer * SwitchReach);
             office.Attach("Switch_Fan", ToggleFan, SwitchAtLeast, towardPlayer * SwitchReach);
             leftLamp = new VentLamp(office, "L");
@@ -234,11 +246,17 @@ namespace GtagPizzaSim
             LogManager.Info("Night " + number + ": " + (hunters.Count == 0 ? "nobody hunts" : string.Join(", ", hunters.ConvertAll(h => h.Name + " in room " + h.Room))));
         }
 
-        // the ads' pictures, while the screen is black
-        public IEnumerator Load() => terminal.Load(adsLeft);
+        // the ads' and the files' pictures, while the screen is black
+        public IEnumerator Load()
+        {
+            if (secret) Voices.Clip("Henry", FilesTape);
+            yield return terminal.Load(adsLeft, secret);
+        }
 
         public int Ad { get; private set; }   // the one over the screen, by its sponsor's day; 0 for none
         public int AdCount => clock >= adOver ? 0 : (int)((adOver - clock) / AdStep) + 1;   // 0 when it can be skipped
+        public bool Reading => filesAt >= 0f;
+        public string File => Files[Mathf.Min(Files.Length - 1, (int)((clock - filesAt) / FileEvery))];
         public bool ComputerOn => computer.On;
         public bool ComputerReady => computer.Ready;
         public int Done(int list) => done[list];
@@ -298,6 +316,12 @@ namespace GtagPizzaSim
                 ShowTotals();
                 terminal.Tick(this);
                 return LoggedOff;
+            }
+            if (Reading)
+            {
+                Machines(dt);
+                terminal.Tick(this);
+                return clock < filesOver ? LoggedOff : End.Insane;
             }
 
             if (lit != 0 && !PlayerUtilities.HeadWithin(LampReach, Lamp(lit).Button.position)) LightOnly(0);
@@ -461,7 +485,31 @@ namespace GtagPizzaSim
 
         VentLamp Lamp(int side) => side == Left ? leftLamp : rightLamp;
 
-        void ToggleComputer() => SetComputer(!computer.On);
+        void ToggleComputer()
+        {
+            if (Reading) return;
+            SetComputer(!computer.On);
+            if (computer.On && secret && !Closed && HandOnLight()) OpenFiles();
+        }
+
+        bool HandOnLight()
+        {
+            Vector3 light = monitorLight.bounds.center;
+            GorillaTagger tagger = GorillaTagger.Instance;
+            return new[] { tagger.leftHandTriggerCollider, tagger.rightHandTriggerCollider }
+                .Any(hand => Vector3.Distance(hand.transform.position, light) <= LightReach);
+        }
+
+        // Nobody hunts from here on, and it ends with the tape.
+        void OpenFiles()
+        {
+            filesAt = clock;
+            LightOnly(0);
+            call?.Mute();
+            AudioClip tape = Voices.PlayOn(Voices.Source(crt.gameObject, false, 1f), "Henry", FilesTape);
+            filesOver = clock + Mathf.Max(Voices.Length(tape), Files.Length * FileEvery);
+            LogManager.Info("Henry's files are open");
+        }
 
         void ToggleFan() => SetFan(!fan.On);
 
@@ -469,6 +517,7 @@ namespace GtagPizzaSim
         {
             computer.Set(on);
             computerSwitch.Show(on);
+            MaterialUtilities.Glow(monitorLight, !on ? Color.black : secret ? SecretGlow : LedGlow);
             if (!on)
             {
                 // turning it off loses the running task and tool; after a reboot nothing runs until one is picked

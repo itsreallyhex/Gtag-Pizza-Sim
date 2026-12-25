@@ -210,6 +210,7 @@ namespace GtagPizzaSim
                     LogManager.Info("heat death");
                     Run(Move(StartNight()));
                 }
+                else if (end == Night.End.Insane) Run(End(Ending.Insanity));   // the save stays on this night, as in FNAF 6
                 else if (end == Night.End.LoggedOff)
                 {
                     bool more = Saved.SurviveNight();
@@ -422,6 +423,7 @@ namespace GtagPizzaSim
             }
             else if (which == Ending.Mediocrity) yield return Watch(SlideShow.Mediocre, 0f);
             else if (which == Ending.Blacklisted) yield return Watch(SlideShow.Blacklisted, 0f);
+            else if (which == Ending.Insanity) yield return Watch(SlideShow.Insane, 0f);
             else if (which == Ending.Bankruptcy)
             {
                 yield return Watch(SlideShow.Bankruptcy, 0f);

@@ -47,6 +47,11 @@ namespace GtagPizzaSim
             ("Blacklist-1", Shot.Still), ("Blacklist-2", Shot.Still), ("Blacklist-3", Shot.Zoom), ("Blacklist-4", Shot.Still), ("Blacklist-5", Shot.Still),
         };
 
+        public static readonly (string Line, Shot Shot)[] Insane =
+        {
+            ("Insanity-1", Shot.Pan), ("Insanity-2", Shot.Still), ("Insanity-3", Shot.Still), ("Insanity-4", Shot.Still),
+        };
+
         // FNAF 6's numbers
         const float MusicFirst = 0.5f;
         const float MusicUnderVoice = 0.25f;

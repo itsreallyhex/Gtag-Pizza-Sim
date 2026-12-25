@@ -11,9 +11,9 @@ using Random = UnityEngine.Random;
 namespace GtagPizzaSim
 {
     // How the week ends, by who got in: all four, some, nobody. Too much liability risk ends it blacklisted, spending the
-    // last money on lawsuits bankrupt.
+    // last money on lawsuits bankrupt. Insanity is a secret on the office computer, open to who owns Egg Baby.
     // FNAF 6's Mediocrity is for never investing in the restaurant; here it is for nobody getting in.
-    public enum Ending { Completion, Fired, Mediocrity, Bankruptcy, Blacklisted }
+    public enum Ending { Completion, Fired, Mediocrity, Bankruptcy, Blacklisted, Insanity }
 
     // What the player has done, kept between sessions as key=value lines next to the game.
     public sealed class Progress

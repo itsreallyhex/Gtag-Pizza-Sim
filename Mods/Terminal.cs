@@ -85,6 +85,9 @@ namespace GtagPizzaSim
         readonly Transform skip;
         readonly float adPixel;   // metres
         readonly Pictures adPictures = new Pictures("Sponsor");
+        readonly GameObject file;   // Henry's, over the whole glass
+        readonly Material fileLook = MaterialUtilities.Unlit(Color.white);
+        readonly Pictures files = new Pictures("Insanity");
 
         public Terminal(Transform glass, Transform switchBox, Vector3 towardPlayer, Night night)
         {
@@ -95,6 +98,7 @@ namespace GtagPizzaSim
             MaterialUtilities.Quad(p, screen, Vector3.zero, size);
             status = TextUtilities.Label(p, "", 0.4f, size, new Vector3(0f, 0f, -0.001f), FontStyles.Bold, color: Crt.Ink);
 
+            file = MaterialUtilities.Quad(p, fileLook, Vector3.back * 0.002f, size).gameObject;
             desktop = p.Child("Desktop").gameObject;
             Transform t = desktop.transform;
             Border(t, size);
@@ -167,7 +171,9 @@ namespace GtagPizzaSim
         {
             bool ready = night.ComputerReady;
             screen.color = night.ComputerOn ? Crt.Glass : Crt.Off;
-            status.text = night.ComputerOn && !ready ? "BOOTING..." : "";
+            status.text = night.ComputerOn && !ready && !night.Reading ? "BOOTING..." : "";
+            file.SetActive(night.Reading);
+            if (night.Reading) fileLook.mainTexture = files[night.File];
             totals.SetActive(night.Closed && night.ComputerOn);
             if (night.Closed)
             {
@@ -175,7 +181,7 @@ namespace GtagPizzaSim
                     totalLines[i].text = i < night.TotalsShown ? night.Totals[i] : "";
                 proceed.SetActive(night.CanContinue);
             }
-            desktop.SetActive(ready && !night.Closed && night.Ad == 0);
+            desktop.SetActive(ready && !night.Closed && !night.Reading && night.Ad == 0);
             ShowAd(night);
             if (ready && !night.Closed)
             {
@@ -225,7 +231,11 @@ namespace GtagPizzaSim
             gauge.Show(night.Heat, Mathf.Min(1f, night.Risk / 10f));
         }
 
-        public IEnumerator Load(IEnumerable<int> ads) => adPictures.Load(ads.SelectMany(n => new[] { "ad_" + n, "skip_" + n }));
+        public IEnumerator Load(IEnumerable<int> ads, bool secret)
+        {
+            yield return adPictures.Load(ads.SelectMany(n => new[] { "ad_" + n, "skip_" + n }));
+            if (secret) yield return files.Load(Night.Files);
+        }
 
         void ShowAd(Night night)
         {
@@ -245,8 +255,9 @@ namespace GtagPizzaSim
         public void Dispose()
         {
             adPictures.Dispose();
+            files.Dispose();
             gauge.Dispose();
-            MaterialUtilities.Destroy(panel, screen, face, line, dim, fill, adLook);
+            MaterialUtilities.Destroy(panel, screen, face, line, dim, fill, adLook, fileLook);
         }
 
         // in front of the pressable parts' top face, by `by`
