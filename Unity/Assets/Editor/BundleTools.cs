@@ -17,10 +17,10 @@ public static class BundleTools
     public static void Bundle(string log, string folder, string[] names) =>
         Bundle(log, names.Select(n => new AssetBundleBuild { assetBundleName = n.ToLowerInvariant(), assetNames = new[] { $"{folder}/{n}/{n}.prefab" } }).ToArray());
 
-    public static void Bundle(string log, AssetBundleBuild[] builds)
+    public static void Bundle(string log, AssetBundleBuild[] builds, BuildAssetBundleOptions compression = BuildAssetBundleOptions.ChunkBasedCompression)
     {
         Directory.CreateDirectory(Out);
-        if (BuildPipeline.BuildAssetBundles(Out, builds, BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64) == null)
+        if (BuildPipeline.BuildAssetBundles(Out, builds, compression, BuildTarget.StandaloneWindows64) == null)
             throw new Exception("bundle build failed");
         foreach (var b in builds) Debug.Log($"{log} bundle {b.assetBundleName} bytes {new FileInfo(Out + "/" + b.assetBundleName).Length}");
     }

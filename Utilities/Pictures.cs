@@ -6,11 +6,13 @@ using UnityEngine;
 
 namespace GtagPizzaSim
 {
-    // Pictures by name from pictures\<folder>\<name>.jpg in the mod's folder, kept until Dispose.
+    // Pictures by name from the mod's folder, kept until Dispose: from pictures\<folder>.bundle, ready made, for a folder with
+    // too many to read one by one, or else pictures\<folder>\<name>.jpg.
     public sealed class Pictures
     {
         readonly string folder;
         readonly Dictionary<string, Texture2D> loaded = new Dictionary<string, Texture2D>();
+        AssetBundleCreateRequest bundle;   // null for a folder without one
 
         public Pictures(string folder)
         {
@@ -22,22 +24,41 @@ namespace GtagPizzaSim
 
         public bool Has(string name) => loaded.ContainsKey(name);
 
-        // One a frame, while the screen is black: each takes about 0.1 s.
+        // While the screen is black: a JPG takes about 0.1 s, one a frame.
         public IEnumerator Load(IEnumerable<string> names)
         {
-            foreach (string name in names.Distinct().Where(n => !Has(n)).ToList())
+            List<string> left = names.Distinct().Where(n => !Has(n)).ToList();
+            string path = Path.Combine(Plugin.Folder, "pictures", folder);
+            if (bundle == null && File.Exists(path + ".bundle")) yield return bundle = AssetBundle.LoadFromFileAsync(path + ".bundle");
+            if (bundle?.assetBundle != null)
             {
-                loaded[name] = Read(Path.Combine(Plugin.Folder, "pictures", folder, name + ".jpg"));
+                // all asked for at once, so many come in a frame
+                List<AssetBundleRequest> asked = left.Select(n => bundle.assetBundle.LoadAssetAsync<Texture2D>(n)).ToList();
+                for (int i = 0; i < left.Count; i++)
+                {
+                    while (!asked[i].isDone) yield return null;
+                    loaded[left[i]] = (Texture2D)asked[i].asset;
+                    if (asked[i].asset == null) LogManager.Warn("picture missing: " + folder + "/" + left[i]);
+                }
+                yield break;
+            }
+            foreach (string name in left)
+            {
+                loaded[name] = Read(Path.Combine(path, name + ".jpg"));
                 yield return null;
             }
         }
 
-        public void Dispose() => MaterialUtilities.Destroy(loaded.Values.ToArray());
+        public void Dispose()
+        {
+            if (bundle?.assetBundle != null) bundle.assetBundle.Unload(true);
+            else MaterialUtilities.Destroy(loaded.Values.ToArray());
+        }
 
         // null, and logged, if it is missing or unreadable
         static Texture2D Read(string path)
         {
-            // made as DXT1, so the picture is compressed into it: an eighth of the memory
+            // made as DXT1, so the picture comes out compressed (as DXT5): a quarter of the memory
             var picture = new Texture2D(4, 4, TextureFormat.DXT1, true) { wrapMode = TextureWrapMode.Clamp };
             if (File.Exists(path) && Decode(picture, File.ReadAllBytes(path))) return picture;
             LogManager.Warn("picture missing or unreadable: " + path);

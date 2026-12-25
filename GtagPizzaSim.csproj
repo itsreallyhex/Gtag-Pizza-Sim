@@ -65,10 +65,11 @@
     <EmbeddedResource Include="Unity\Bundles\pizzeria3"><LogicalName>pizzeria3.bundle</LogicalName></EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <!-- what the mod reads from its own folder, built by BuildCharacters.cs, BuildRooms.cs (items) and BuildVoices.cs; the pictures are only in the game's folder -->
+    <!-- what the mod reads from its own folder, built by BuildCharacters.cs, BuildRooms.cs (items), BuildVoices.cs and BuildPictures.cs (the catalog); the other pictures are only in the game's folder -->
     <ModFile Include="Unity\Bundles\scrapbaby;Unity\Bundles\moltenfreddy;Unity\Bundles\lefty;Unity\Bundles\scraptrap;Unity\Bundles\items"><To>models\%(Filename)</To></ModFile>
     <ModFile Include="Unity\Bundles\voices\*" Exclude="Unity\Bundles\voices\*.manifest"><To>voices\%(Filename)</To></ModFile>
-    <ModFile Include="$(GamePath)\GtagPizzaSim\pictures\**\*"><To>pictures\%(RecursiveDir)%(Filename)%(Extension)</To></ModFile>
+    <ModFile Include="Unity\Bundles\pictures\*.bundle"><To>pictures\%(Filename)%(Extension)</To></ModFile>
+    <ModFile Include="$(GamePath)\GtagPizzaSim\pictures\**\*.jpg" Exclude="$(GamePath)\GtagPizzaSim\pictures\Catalog\*"><To>pictures\%(RecursiveDir)%(Filename)%(Extension)</To></ModFile>
   </ItemGroup>
   <!-- their names go into the DLL, for ModFiles.Missing -->
   <Target Name="ListFiles" BeforeTargets="BeforeBuild">

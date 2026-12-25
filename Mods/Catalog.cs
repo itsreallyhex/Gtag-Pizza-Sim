@@ -131,7 +131,7 @@ namespace GtagPizzaSim
         public bool Suing => papers != null && papers.Shows && !papers.Broke;
         public bool Silent => papers != null && papers.Broke;
 
-        // All of them while the screen is black, one a frame.
+        // All of them while the screen is black.
         public IEnumerator Load()
         {
             var names = new List<string> { "face_none", "warning_slight", "warning_moderate", "warning_significant" };
