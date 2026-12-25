@@ -124,7 +124,7 @@ namespace GtagPizzaSim
             LogManager.Info("start pressed: busy " + busy + ", cutscene " + cutscene + ", in a room " + (current != null) + ", player " + (GTPlayer.Instance != null) + ", zones " + (ZoneManagement.instance != null) + ", public lobby " + InPublicLobby);
             if (!CanMove || current != null) return;
             LeavePublicLobby();
-            CoroutineManager.Run(Move(Begin()));
+            Run(Move(Begin()));
         }
 
         // Inside the pizzeria nobody can tag you, so a public lobby must never have you there: it is left first.
@@ -140,7 +140,7 @@ namespace GtagPizzaSim
 
         public void Exit()
         {
-            if (CanMove && current != null) CoroutineManager.Run(Move(Leave()));
+            if (CanMove && current != null) Run(Move(Leave()));
         }
 
         // moving, or only watching: nothing the player does counts
@@ -204,17 +204,17 @@ namespace GtagPizzaSim
             if (night != null)
             {
                 Night.End end = night.Tick();
-                if (end == Night.End.Caught) CoroutineManager.Run(Caught());
+                if (end == Night.End.Caught) Run(Caught());
                 else if (end == Night.End.Overheated)
                 {
                     LogManager.Info("heat death");
-                    CoroutineManager.Run(Move(StartNight()));
+                    Run(Move(StartNight()));
                 }
                 else if (end == Night.End.LoggedOff)
                 {
                     bool more = Saved.SurviveNight();
                     LogManager.Info("logged off: the night is over, " + (more ? "next is night " + Saved.Night : "and it was the last"));
-                    CoroutineManager.Run(more ? Move(StartDay()) : End(Saved.Ending));
+                    Run(more ? Move(StartDay()) : End(Saved.Ending));
                 }
                 return;
             }
@@ -223,13 +223,13 @@ namespace GtagPizzaSim
             bool? decided = clipboard.Tick(day != null && day.HenryTalking ? null : pointer, poller);
             if (tape != null)
             {
-                if (tape.Tick()) CoroutineManager.Run(EndOpening());
+                if (tape.Tick()) Run(EndOpening());
                 return;   // the opening has no decision and no attack
             }
             bool taped = day != null && day.Tick(clipboard);
-            if (decided.HasValue || taped) CoroutineManager.Run(Move(ToOffice(decided ?? true)));
+            if (decided.HasValue || taped) Run(Move(ToOffice(decided ?? true)));
             else if (!shocking && who.Shown && day != null && day.Started && threat.Tick(clipboard.Seen(PlayerUtilities.Head), who))
-                CoroutineManager.Run(Die());
+                Run(Die());
         }
 
         // after the Animation has posed it this frame
@@ -257,6 +257,19 @@ namespace GtagPizzaSim
                 TeleportUtilities.Release();
                 busy = false;
             }
+        }
+
+        void Run(IEnumerator work) => CoroutineManager.Run(work, Recover);
+
+        // After an error the player would be left in the dark: back to Gorilla Tag instead. A second one is only logged.
+        void Recover()
+        {
+            shocking = false;
+            if (busy) return;   // another move is still going
+            cutscene = ending = false;
+            red.Show(0f);
+            flash.Show(0f);
+            if (mapZones != null) CoroutineManager.Run(Move(Leave(), true));
         }
 
         IEnumerator Begin()
@@ -300,7 +313,7 @@ namespace GtagPizzaSim
             if (!InPizzeria || Occupied) return;
             Voices.Play("Sfx", "twinkle05");
             Saved.LetIn();
-            CoroutineManager.Run(Move(StartSalvage()));
+            Run(Move(StartSalvage()));
         }
 
         // the morning goes on in the bigger room
@@ -310,12 +323,12 @@ namespace GtagPizzaSim
             Voices.Play("Sfx", "reg3");
             Voices.Play("Sfx", "con7");
             LogManager.Info("moving to room " + (Saved.Room + 1) + ", " + Saved.Money + " left");
-            CoroutineManager.Run(Move(StartMorning()));
+            Run(Move(StartMorning()));
         }
 
         void Bankrupt()
         {
-            if (!Occupied) CoroutineManager.Run(End(Ending.Bankruptcy));
+            if (!Occupied) Run(End(Ending.Bankruptcy));
         }
 
         // The day's salvage; the opening in a new game. A day with nobody to salvage goes straight into its night.
@@ -546,11 +559,11 @@ namespace GtagPizzaSim
             if (night != null)
             {
                 if (!night.DevKill()) return "NOBODY HUNTS TONIGHT";
-                CoroutineManager.Run(Caught());
+                Run(Caught());
                 return who.Title + " GETS YOU IN THE OFFICE";
             }
             if (!SalvageLive) return "NOBODY TO ATTACK HERE";
-            CoroutineManager.Run(Die());
+            Run(Die());
             return who.Title + " ATTACKS";
         }
 
@@ -559,7 +572,7 @@ namespace GtagPizzaSim
             if (!SalvageLive) return "ONLY IN THE SALVAGE ROOM";
             if (threat.Advance(who))
             {
-                CoroutineManager.Run(Die());
+                Run(Die());
                 return "OUT OF POSES: " + who.Title + " ATTACKS";
             }
             who.CreepOn(float.MaxValue);   // the button shows the pose at once
@@ -581,13 +594,13 @@ namespace GtagPizzaSim
             if (part == "NIGHT") night.DevSkip();
             else if (part == "ENDING") completion.Skipped = true;   // on to the certificate
             else if (part == "MORNING") FinishMorning();
-            else if (part == "SALVAGE") CoroutineManager.Run(Move(ToOffice(true, false)));
+            else if (part == "SALVAGE") Run(Move(ToOffice(true, false)));
             else
             {
                 // the narrator's intro goes with it
                 tape.Stop();
                 Saved.FinishOpening();
-                CoroutineManager.Run(Move(StartDay()));
+                Run(Move(StartDay()));
             }
             return part + " SKIPPED";
         }
@@ -599,7 +612,7 @@ namespace GtagPizzaSim
             if (current == null) return "ONLY IN THE PIZZERIA";
             Ending which = nextEnding;
             nextEnding = (Ending)(((int)which + 1) % System.Enum.GetValues(typeof(Ending)).Length);
-            CoroutineManager.Run(End(which));
+            Run(End(which));
             return "ENDING: " + which.ToString().ToUpperInvariant() + ", NEXT PRESS " + nextEnding.ToString().ToUpperInvariant();
         }
 
@@ -615,7 +628,7 @@ namespace GtagPizzaSim
         {
             if (Occupied || !InPizzeria) return "ONLY IN THE MORNING";
             Saved.Sue();
-            CoroutineManager.Run(Move(StartMorning()));
+            Run(Move(StartMorning()));
             return "SUED";
         }
 
@@ -651,7 +664,7 @@ namespace GtagPizzaSim
         {
             if (current != salvage || tape != null || Occupied || shocking || Time.time < nextShock) return;
             nextShock = Time.time + ShockCooldown;
-            CoroutineManager.Run(Shock());
+            Run(Shock());
         }
 
         IEnumerator Shock()
