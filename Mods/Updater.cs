@@ -170,7 +170,9 @@ namespace GtagPizzaSim
         static bool Same(Entry e, string path, bool inside)
         {
             var file = new FileInfo(path);
-            return file.Exists && file.Length == e.Size && (!inside || Crc(File.ReadAllBytes(file.FullName)) == e.Crc);
+            if (!file.Exists || file.Length != e.Size) return false;
+            if (!inside) return true;
+            using (Stream stream = file.OpenRead()) return Crc(stream) == e.Crc;
         }
 
         // The zip's index is at its end, found through its last 22 bytes. The numbers are the zip format's own places.
@@ -210,7 +212,7 @@ namespace GtagPizzaSim
             var file = new byte[e.Size];
             int data = at + 30 + Two(part, at + 26) + Two(part, at + 28);
             using (var inflate = new DeflateStream(new MemoryStream(part, data, e.Packed), CompressionMode.Decompress)) Fill(file, inflate);
-            if (Crc(file) != e.Crc) throw new InvalidDataException(e.Name + " came broken");
+            if (Crc(new MemoryStream(file)) != e.Crc) throw new InvalidDataException(e.Name + " came broken");
             File.WriteAllBytes(WithFolder(Downloaded(e)), file);
         }
 
@@ -240,10 +242,12 @@ namespace GtagPizzaSim
             }
         }
 
-        static uint Crc(byte[] bytes)
+        static uint Crc(Stream bytes)
         {
             uint c = uint.MaxValue;
-            foreach (byte b in bytes) c = crcTable[(c ^ b) & 0xFF] ^ (c >> 8);
+            var some = new byte[1 << 16];
+            for (int n; (n = bytes.Read(some, 0, some.Length)) > 0;)
+                for (int i = 0; i < n; i++) c = crcTable[(c ^ some[i]) & 0xFF] ^ (c >> 8);
             return ~c;
         }
 
