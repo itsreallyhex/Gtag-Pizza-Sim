@@ -748,6 +748,7 @@ namespace GtagPizzaSim
             fade.Dispose();
             red.Dispose();
             flash.Dispose();
+            Progress.FinishWriting();
         }
 
         // Closes the sounds and the animatronics' files.

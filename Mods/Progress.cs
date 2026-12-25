@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -23,6 +25,9 @@ namespace GtagPizzaSim
         static readonly int[] Markdowns = { 2, 3, 4, 5, 5 };   // what each of the day's five sales divides a price by
         const int BlacklistRisk = 25;   // FNAF 6's is 50; our shop has about half of its risk to buy
         static string FilePath => Path.Combine(Plugin.SaveFolder, "save.txt");
+        static string NewPath => Path.Combine(Plugin.SaveFolder, "save-new.txt");
+        static string BackupPath => Path.Combine(Plugin.SaveFolder, "save-backup.txt");
+        static Task writing = Task.CompletedTask;
 
         public bool OpeningDone { get; private set; }
         public bool SalvagedBefore { get; private set; }   // FNAF 6's Henry intro is for the first salvage only
@@ -54,12 +59,23 @@ namespace GtagPizzaSim
 
         public static Progress Load()
         {
-            var progress = new Progress();
-            if (!File.Exists(FilePath)) return progress;
+            // only the new one: Write was stopped before its last step
+            string path = File.Exists(FilePath) ? FilePath : NewPath;
+            if (!File.Exists(path)) return new Progress();
+            Progress progress = Read(path) ?? Read(BackupPath) ?? new Progress();
+            LogManager.Info("save: night " + progress.Night + ", opening " + (progress.OpeningDone ? "done" : "not seen") + ", kept " + string.Join(",", progress.Kept)
+                + ", money " + progress.Money + ", room " + progress.Room + ", owned " + string.Join(",", progress.Owned));
+            return progress;
+        }
+
+        // null when it is broken
+        static Progress Read(string path)
+        {
             try
             {
+                var progress = new Progress();
                 var values = new Dictionary<string, string>();
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in File.ReadAllLines(path))
                 {
                     int eq = line.IndexOf('=');
                     if (eq > 0) values[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
@@ -67,6 +83,7 @@ namespace GtagPizzaSim
                 string Text(string key) => values.TryGetValue(key, out string v) ? v : "";
                 bool Yes(string key) => Text(key) == "1";
                 int Whole(string key, int otherwise) => int.TryParse(Text(key), out int n) ? n : otherwise;
+                if (Whole("night", 0) == 0) throw new InvalidDataException("it is empty or cut off");
 
                 progress.OpeningDone = Yes("opening");
                 progress.SalvagedBefore = Yes("salvaged");
@@ -86,14 +103,13 @@ namespace GtagPizzaSim
                     if (progress.Owned.Contains(p[0]) && int.TryParse(p[1], out int added)) progress.soldAsIs[p[0]] = Math.Max(0, added);
                 foreach (string[] p in Entries(Text("layout"), 4))
                     if (Number(p[1], out float x) && Number(p[2], out float z) && Number(p[3], out float turned)) progress.Layout[p[0]] = new Vector3(x, z, turned);
+                return progress;
             }
             catch (Exception e)
             {
-                LogManager.Error("could not read the save, starting fresh: " + e.Message);
+                LogManager.Error("could not read " + Path.GetFileName(path) + ": " + e.Message);
+                return null;
             }
-            LogManager.Info("save: night " + progress.Night + ", opening " + (progress.OpeningDone ? "done" : "not seen") + ", kept " + string.Join(",", progress.Kept)
-                + ", money " + progress.Money + ", room " + progress.Room + ", owned " + string.Join(",", progress.Owned));
-            return progress;
         }
 
         public void FinishOpening()
@@ -295,29 +311,49 @@ namespace GtagPizzaSim
 
         void Save()
         {
+            var lines = new List<string>
+            {
+                "opening=" + (OpeningDone ? 1 : 0),
+                "salvaged=" + (SalvagedBefore ? 1 : 0),
+                "kept=" + string.Join(",", Kept),
+                "money=" + Money,
+                "owned=" + string.Join(",", Owned),
+                "sales=" + string.Join(",", sales),
+                "room=" + Room,
+                "ads=" + string.Join(",", Ads),
+                "sneaked=" + string.Join(",", sneaked),
+                "sneakedfor=" + sneakedFor,
+                "suits=" + Court.Save(),
+                "suitsdone=" + (Court.DoneToday ? 1 : 0),
+                "risks=" + Pairs(soldAsIs),
+                "layout=" + string.Join(",", Layout.Select(p => string.Format(CultureInfo.InvariantCulture, "{0}:{1:0.###}:{2:0.###}:{3:0.#}", p.Key, p.Value.x, p.Value.y, p.Value.z))),
+            };
+            if (OnStage != null) lines.Add("stage=" + Pairs(OnStage));
+            lines.Add("night=" + Night);   // last, so Read can tell when the end is missing
+            byte[] text = Encoding.UTF8.GetBytes(string.Join("\n", lines) + "\n");
+            // in the background, one after the other: getting it onto a hard disk takes long enough to drop frames
+            writing = writing.ContinueWith(_ => Write(text));
+        }
+
+        public static void FinishWriting() => writing.Wait();
+
+        // Never over a good save: a crash or a full disk halfway would lose the whole week.
+        static void Write(byte[] text)
+        {
             try
             {
                 Directory.CreateDirectory(Plugin.SaveFolder);
-                var lines = new List<string>
+                using (FileStream file = File.Create(NewPath))
                 {
-                    "opening=" + (OpeningDone ? 1 : 0),
-                    "salvaged=" + (SalvagedBefore ? 1 : 0),
-                    "night=" + Night,
-                    "kept=" + string.Join(",", Kept),
-                    "money=" + Money,
-                    "owned=" + string.Join(",", Owned),
-                    "sales=" + string.Join(",", sales),
-                    "room=" + Room,
-                    "ads=" + string.Join(",", Ads),
-                    "sneaked=" + string.Join(",", sneaked),
-                    "sneakedfor=" + sneakedFor,
-                    "suits=" + Court.Save(),
-                    "suitsdone=" + (Court.DoneToday ? 1 : 0),
-                    "risks=" + Pairs(soldAsIs),
-                    "layout=" + string.Join(",", Layout.Select(p => string.Format(CultureInfo.InvariantCulture, "{0}:{1:0.###}:{2:0.###}:{3:0.#}", p.Key, p.Value.x, p.Value.y, p.Value.z))),
-                };
-                if (OnStage != null) lines.Add("stage=" + Pairs(OnStage));
-                File.WriteAllText(FilePath, string.Join("\n", lines) + "\n");
+                    file.Write(text, 0, text.Length);
+                    file.Flush(true);   // on the disk itself before the old one moves
+                }
+                if (File.Exists(FilePath))
+                {
+                    File.Delete(BackupPath);
+                    File.Move(FilePath, BackupPath);
+                }
+                File.Move(NewPath, FilePath);
             }
             catch (Exception e)
             {
