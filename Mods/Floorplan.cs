@@ -433,7 +433,7 @@ namespace GtagPizzaSim
 
         static Footprint Player => new Footprint(PlayerUtilities.Head.position, Vector2.one * PlayerHalf, 0f);
 
-        // The nearest place to where it is that fits; if there is none it stays.
+        // The nearest place to where it is that fits, sideways only facing the room's middle; if there is none it stays.
         void Settle(Piece p)
         {
             Vector3 home = p.At;
@@ -443,7 +443,7 @@ namespace GtagPizzaSim
             for (float x = walls.min.x; x < walls.max.x; x += Search)
                 for (float z = walls.min.z; z < walls.max.z; z += Search) places.Add(new Vector3(x, floor, z));
             foreach (Vector3 place in places.OrderBy(q => (q - home).Flat().sqrMagnitude))
-                foreach (float turned in new[] { yaw, yaw + 90f })
+                foreach (float turned in new[] { yaw, yaw + (place.x > room.position.x ? -90f : 90f) })
                 {
                     Move(p, place, turned);
                     if (Fits(p)) return;
