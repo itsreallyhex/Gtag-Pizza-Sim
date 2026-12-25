@@ -416,7 +416,6 @@ namespace GtagPizzaSim
                 yield return Move(ToCompletion());
                 if (completion != null)
                 {
-                    Sit(office.Floor);
                     yield return completion.Play();
                     yield return Watch(SlideShow.Good, BlackAfterFire);
                 }
@@ -431,12 +430,7 @@ namespace GtagPizzaSim
             else
             {
                 yield return Move(ToFired());
-                if (salvage.Loaded)
-                {
-                    Sit(salvage.Floor);
-                    TeleportUtilities.Face(salvage.Find("Cassette").position);
-                    yield return Fired();
-                }
+                if (salvage.Loaded) yield return Fired();
             }
             cutscene = false;
             if (mapZones != null) yield return Move(Leave(), true);   // null when a room could not load, which already left
