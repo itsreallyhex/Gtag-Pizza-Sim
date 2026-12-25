@@ -41,7 +41,7 @@ namespace GtagPizzaSim
 
         public void NextDay(int risk)
         {
-            DoneToday = false;
+            DoneToday = Suits.Count == 0;
             foreach (Suit s in Suits)
                 if (s.Stamped == Suit.Stamp.Pending) s.Stamped = Suit.Stamp.Open;
             New = Enumerable.Range(0, MostNew).Count(_ => Unlucky(risk));
