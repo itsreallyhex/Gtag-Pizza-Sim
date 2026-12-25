@@ -744,6 +744,7 @@ namespace GtagPizzaSim
         // shortcut: a map with its own scene may not be there yet when the player lands; revisit if reloads happen outside the forest.
         public void Dispose()
         {
+            Progress.FinishWriting();   // first, so nothing that goes wrong below can cost the save
             if (mapZones != null && GTPlayer.Instance != null)
             {
                 ZoneManagement.SetActiveZones(mapZones);
@@ -760,7 +761,6 @@ namespace GtagPizzaSim
             fade.Dispose();
             red.Dispose();
             flash.Dispose();
-            Progress.FinishWriting();
         }
 
         // Closes the sounds and the animatronics' files.
