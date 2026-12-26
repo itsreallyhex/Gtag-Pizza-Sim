@@ -10,6 +10,7 @@ namespace GtagPizzaSim
         static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, AssetBundle> bundles = new Dictionary<string, AssetBundle>();
         static readonly Dictionary<string, int> lastPlayed = new Dictionary<string, int>();
+        static readonly List<AudioSource> sources = new List<AudioSource>();   // every one made here, for Silence
         static AudioSource source;
 
         // Plays a line; null if it could not.
@@ -31,7 +32,14 @@ namespace GtagPizzaSim
         public static void PlayAt(string character, string line, Vector3 at, float volume = 1f)
         {
             AudioClip clip = Clip(character, line);
-            if (clip != null) AudioSource.PlayClipAtPoint(clip, at, volume);
+            if (clip == null) return;
+            var host = new GameObject("GtagPizzaSim_Sound");
+            host.transform.position = at;
+            AudioSource s = Source(host, false, 1f);
+            s.clip = clip;
+            s.volume = volume;
+            s.Play();
+            Object.Destroy(host, clip.length);
         }
 
         // spatialBlend 0 is flat, heard the same wherever the head is; 1 comes from `on`
@@ -41,7 +49,15 @@ namespace GtagPizzaSim
             s.playOnAwake = false;
             s.loop = loop;
             s.spatialBlend = spatialBlend;
+            sources.RemoveAll(old => old == null);
+            sources.Add(s);
             return s;
+        }
+
+        // Stops everything the mod is playing.
+        public static void Silence()
+        {
+            foreach (AudioSource s in sources) if (s != null) s.Stop();
         }
 
         // A loop ready to Run. line: null for one that gets its clip later

@@ -107,6 +107,7 @@ namespace GtagPizzaSim
         bool busy;
         bool cutscene;   // dying, the opening's end or the week's: the player can only watch
         bool ending;     // the week's, which has its own sound
+        bool silent;     // from an attack until the next try: only the scream and the death line are heard
         bool shocking;
         float nextShock;
         int shocks;
@@ -185,7 +186,7 @@ namespace GtagPizzaSim
         {
             fade.Tick(busy);
             TeleportUtilities.KeepStill();
-            void Hear(Ambience sounds, bool here) => sounds.Tick(here && !ending, 1f - fade.Alpha);
+            void Hear(Ambience sounds, bool here) => sounds.Tick(here && !ending && !silent, 1f - fade.Alpha);
             bool suing = morning != null && morning.Suing;
             Hear(salvageSounds, current == salvage);
             Hear(officeSounds, current == office);
@@ -276,7 +277,7 @@ namespace GtagPizzaSim
         // After an error the player would be left in the dark: back to Gorilla Tag instead. A second one is only logged.
         void Recover()
         {
-            shocking = false;
+            shocking = silent = false;
             if (busy) return;   // another move is still going
             cutscene = ending = false;
             red.Show(0f);
@@ -730,6 +731,8 @@ namespace GtagPizzaSim
             cutscene = true;
             LogManager.Info(who.Name + " attacks");
             day?.Stop();
+            silent = true;
+            Voices.Silence();
             // the lunges are aimed at the chair
             Sit(who.Position.y);
             TeleportUtilities.Face(who.Position);
@@ -757,6 +760,7 @@ namespace GtagPizzaSim
             AudioClip line = Voices.PlayRandom(who.Name, night != null ? who.NightDeathLines : who.SalvageDeathLines);
             LogManager.Info("death line: " + (line != null ? line.name : "none"));
             yield return new WaitForSeconds(Voices.Length(line) + AfterLine);
+            silent = false;
             yield return night != null ? StartNight() : StartSalvage();
         }
 
