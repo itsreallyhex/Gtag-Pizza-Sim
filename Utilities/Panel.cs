@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace GtagPizzaSim
 {
@@ -11,6 +12,7 @@ namespace GtagPizzaSim
     {
         static readonly Quaternion InHand = Quaternion.LookRotation(Vector3.left, Vector3.forward);   // facing the hand's +X, top along +Z
         static readonly Vector3 DesktopAt = new Vector3(0f, 0f, 0.5f);   // in front of the desktop camera, about half its height
+        static Vector2 zoom;   // the desktop camera's as last drawn: another mod may set its own in between, and clicks would miss
 
         readonly Vector2 size;
         readonly Vector3 handOffset;   // metres
@@ -22,6 +24,7 @@ namespace GtagPizzaSim
             this.size = size;
             this.handOffset = handOffset;
             Root = new GameObject(name).transform;
+            RenderPipelineManager.beginCameraRendering += Drawn;
         }
 
         public Transform Root { get; }
@@ -78,6 +81,7 @@ namespace GtagPizzaSim
 
         public void Dispose()
         {
+            RenderPipelineManager.beginCameraRendering -= Drawn;
             if (Root != null) Object.Destroy(Root.gameObject);
             foreach (MenuButton b in buttons) b.Dispose();
             MaterialUtilities.Destroy(materials.ToArray());
@@ -97,16 +101,20 @@ namespace GtagPizzaSim
             Root.localScale = owner.LocalMetres(Vector3.one);
         }
 
+        static void Drawn(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == DesktopView.Camera) zoom = new Vector2(camera.projectionMatrix.m00, camera.projectionMatrix.m11);
+        }
+
         bool MouseAim(out Vector3 hit)
         {
             hit = default;
             Mouse mouse = Mouse.current;
             Clicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
             Held = mouse != null && mouse.leftButton.isPressed;
-            if (mouse == null) return false;
-            Ray ray = DesktopView.Camera.ScreenPointToRay(mouse.position.ReadValue());
-            if (!new Plane(-Root.forward, Root.position).Raycast(ray, out float distance)) return false;
-            hit = ray.GetPoint(distance);
+            if (mouse == null || zoom == Vector2.zero) return false;
+            Vector2 at = DesktopView.Camera.ScreenToViewportPoint(mouse.position.ReadValue()) * 2f - Vector3.one;   // -1 to 1
+            hit = Root.position + (Root.right * at.x / zoom.x + Root.up * at.y / zoom.y) * DesktopAt.z;
             return Pointer.Over(hit, Root.position, size / 2f, Root.right, Root.up);
         }
     }
