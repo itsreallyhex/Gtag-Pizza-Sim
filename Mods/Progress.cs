@@ -52,6 +52,9 @@ namespace GtagPizzaSim
         public List<int> Equipment { get; private set; } = new List<int>();   // the office computer's upgrades, by task list
         public int MazeRound { get; private set; } = 1;   // of Fruity Maze, the one PLAY starts
         public bool MazeSecret { get; private set; }      // its last round was seen to the end
+        int puppetPlays;                                  // of Security Puppet's party
+        public bool PuppetSecret { get; private set; }    // what comes after them was seen to the end
+        public bool PuppetSecretNext => puppetPlays >= SecurityPuppet.Plays && !PuppetSecret;
         public bool OfferOpen => Night <= Offer.Pays.Length && !Ads.Contains(Night);
         // who got in by themselves, and the last night they had their chance; FNAF 6 never tells the player
         List<string> sneaked = new List<string>();
@@ -104,6 +107,8 @@ namespace GtagPizzaSim
                 progress.Equipment = Numbers(Text("equipment")).Where(list => list >= 0 && list < EquipmentCosts.Length).Distinct().ToList();
                 progress.MazeRound = Math.Max(1, Math.Min(FruityMaze.Rounds, Whole("maze", 1)));
                 progress.MazeSecret = Yes("mazesecret");
+                progress.puppetPlays = Math.Max(0, Whole("puppet", 0));
+                progress.PuppetSecret = Yes("puppetsecret");
                 progress.sneaked = List(Text("sneaked")).Intersect(Cast.Week).ToList();
                 progress.sneakedFor = Whole("sneakedfor", 0);
                 progress.Court.Load(Text("suits"), Yes("suitsdone"));
@@ -286,6 +291,18 @@ namespace GtagPizzaSim
             Save();
         }
 
+        public void CountPuppet()
+        {
+            puppetPlays++;
+            Save();
+        }
+
+        public void FinishPuppet()
+        {
+            PuppetSecret = true;
+            Save();
+        }
+
         public void SetNight(int night)
         {
             Night = InWeek(night);
@@ -308,6 +325,8 @@ namespace GtagPizzaSim
             Equipment.Clear();
             MazeRound = 1;
             MazeSecret = false;
+            puppetPlays = 0;
+            PuppetSecret = false;
             sneaked.Clear();
             sneakedFor = 0;
             SalvagedBefore = false;
@@ -352,6 +371,8 @@ namespace GtagPizzaSim
                 "equipment=" + string.Join(",", Equipment),
                 "maze=" + MazeRound,
                 "mazesecret=" + (MazeSecret ? 1 : 0),
+                "puppet=" + puppetPlays,
+                "puppetsecret=" + (PuppetSecret ? 1 : 0),
                 "sneaked=" + string.Join(",", sneaked),
                 "sneakedfor=" + sneakedFor,
                 "suits=" + Court.Save(),

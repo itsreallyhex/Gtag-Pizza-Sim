@@ -313,7 +313,7 @@ namespace GtagPizzaSim
             if (!pizzeria.Loaded) yield break;
             who = null;
             pizzeria.Attach("Finish_Button", FinishMorning, 0f, pizzeria.TowardDoor * -0.05f);
-            morning = new Morning(pizzeria, Saved, Upgrade, Bankrupt, PlayMaze);
+            morning = new Morning(pizzeria, Saved, Upgrade, Bankrupt, PlayMaze, PlayPuppet);
             yield return morning.Load();
             yield return Show(pizzeria, "Ahead");
             LogManager.Info("Morning in the pizzeria");
@@ -328,6 +328,8 @@ namespace GtagPizzaSim
         }
 
         void PlayMaze() => Play("the fruity maze", () => new FruityMaze(MinigameCorner, Saved.MazeRound, Saved.FinishMaze));
+
+        void PlayPuppet() => Play("the security puppet", () => new SecurityPuppet(MinigameCorner, Saved.PuppetSecretNext, Saved.CountPuppet, Saved.FinishPuppet));
 
         void Play(string name, System.Func<Minigame> make)
         {
