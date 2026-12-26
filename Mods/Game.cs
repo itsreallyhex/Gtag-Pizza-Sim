@@ -763,6 +763,7 @@ namespace GtagPizzaSim
         IEnumerator Leave()
         {
             yield return TeleportUtilities.SwitchZones(mapZones);
+            BlackSky.Restore();
             TeleportUtilities.PutHead(mapHead, mapRotation);
             Clear();
             mapZones = null;
@@ -779,6 +780,7 @@ namespace GtagPizzaSim
                 ZoneManagement.SetActiveZones(mapZones);
                 TeleportUtilities.PutHead(mapHead, mapRotation);
             }
+            BlackSky.Restore();
             TeleportUtilities.Release();
             salvageSounds.Dispose();
             officeSounds.Dispose();

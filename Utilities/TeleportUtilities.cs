@@ -72,7 +72,11 @@ namespace GtagPizzaSim
         public static IEnumerator SwitchZones(GTZone[] zones, float farClip = 0f)
         {
             ZoneManagement.SetActiveZones(zones);
-            if (farClip > 0f) Camera.main.farClipPlane = farClip;
+            if (farClip > 0f)
+            {
+                Camera.main.farClipPlane = farClip;
+                BlackSky.Show();
+            }
             float settled = 0f;
             while (settled < Settle)
             {
