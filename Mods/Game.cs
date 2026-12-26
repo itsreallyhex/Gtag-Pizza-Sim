@@ -444,13 +444,14 @@ namespace GtagPizzaSim
             LogManager.Info("ending: " + which);
             cutscene = true;
             ending = true;
-            if (which == Ending.Completion)
+            if (which == Ending.Completion || which == Ending.Lorekeeper)
             {
                 yield return Move(ToCompletion());
                 if (completion != null)
                 {
                     yield return completion.Play();
                     yield return Watch(SlideShow.Good, BlackAfterFire);
+                    yield return slides.Credits(which == Ending.Lorekeeper);
                 }
             }
             else if (which == Ending.Mediocrity) yield return Watch(SlideShow.Mediocre, 0f);

@@ -13,7 +13,7 @@ namespace GtagPizzaSim
     // How the week ends, by who got in: all four, some, nobody. Too much liability risk ends it blacklisted, spending the
     // last money on lawsuits bankrupt. Insanity is a secret on the office computer, open to who owns Egg Baby.
     // FNAF 6's Mediocrity is for never investing in the restaurant; here it is for nobody getting in.
-    public enum Ending { Completion, Fired, Mediocrity, Bankruptcy, Blacklisted, Insanity }
+    public enum Ending { Completion, Fired, Mediocrity, Bankruptcy, Blacklisted, Insanity, Lorekeeper }
 
     // What the player has done, kept between sessions as key=value lines next to the game.
     public sealed class Progress
@@ -56,6 +56,7 @@ namespace GtagPizzaSim
         int puppetPlays;                                  // of Security Puppet's party
         public bool PuppetSecret { get; private set; }    // what comes after them was seen to the end
         public bool MotoristSecret { get; private set; }  // the way home was driven to its end
+        bool AllSecrets => MazeSecret && PuppetSecret && MotoristSecret;
         public bool PuppetSecretNext => puppetPlays >= SecurityPuppet.Plays && !PuppetSecret;
         public bool OfferOpen => Night <= Offer.Pays.Length && !Ads.Contains(Night);
         // who got in by themselves, and the last night they had their chance; FNAF 6 never tells the player
@@ -65,7 +66,7 @@ namespace GtagPizzaSim
         public IEnumerable<string> Inside => Cast.Week.Where(name => Kept.Contains(name) || sneaked.Contains(name));
         public string Day => Days[Night - 1];
         public int Risk => Owned.Sum(id => Good.Find(id).Risk) + soldAsIs.Values.Sum();
-        public Ending Ending => Risk >= BlacklistRisk ? Ending.Blacklisted : Inside.Count() == Cast.Week.Length ? Ending.Completion : Inside.Any() ? Ending.Fired : Ending.Mediocrity;
+        public Ending Ending => Risk >= BlacklistRisk ? Ending.Blacklisted : Inside.Count() == Cast.Week.Length ? (AllSecrets ? Ending.Lorekeeper : Ending.Completion) : Inside.Any() ? Ending.Fired : Ending.Mediocrity;
 
         public static Progress Load()
         {

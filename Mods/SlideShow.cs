@@ -64,6 +64,21 @@ namespace GtagPizzaSim
         const float PanPerSecond = 50f / 1920f;
         const float DarkAfter = 2f;           // after the intro's last click
 
+        // the credits' own, in seconds and in their picture's pixels; the names are half again as big as FNAF 6's, to be read in VR
+        const float NamesIn = 3f;
+        const float NamesFadeIn = 2.1f;
+        const float RollFrom = 6f;
+        const float RollPerSecond = 60f;
+        static readonly Vector2 View = new Vector2(1280f, 720f);
+        const float RollStart = 280f;         // the picture's top, from the view's
+        const float HushBefore = 9.9f;        // the last name is gone, the song gives way to birds
+        const float HushFor = 15f;
+        const float BirdsMost = 0.5f;
+        const float GravesFadeIn = 12.75f;
+        const float GravesFor = 22f;          // ours: FNAF 6 hardly lets them come up
+        const float CertificateFadeIn = 2f, CertificateFor = 9f;
+        const float EndFadeIn = 2.1f, EndFor = 9f;
+
         // 60 degrees wide: a cinema's middle rows
         const float Distance = 3.5f;
         static readonly Vector2 ScreenSize = new Vector2(4f, 2.25f);
@@ -84,6 +99,8 @@ namespace GtagPizzaSim
         readonly TextMeshPro prompt;
         readonly HoldBar skip;
         readonly Press trigger = new Press();
+        bool graves;    // the credits end with them
+        float hushed;   // seconds since the credits' song began to give way to birds, which it only does for the graves
 
         // head: where the player's head will be; the screen stands in front of it, along +Z
         public SlideShow(Vector3 head, (string Line, Shot Shot)[] slides)
@@ -156,6 +173,89 @@ namespace GtagPizzaSim
             if (slides != Intro) yield break;
             Voices.Play("Sfx", "tapeplay");   // stop4
             yield return new WaitForSeconds(DarkAfter);
+        }
+
+        // After the certificate: the names roll, then THE END. For who found all three minigames' secrets the graves come
+        // instead, at peace, and the certificate that FNAF 6 only hangs in its menu.
+        public IEnumerator Credits(bool secrets)
+        {
+            graves = secrets;
+            yield return pictures.Load(graves ? new[] { "Credits", "Peaceful", "Lorekeeper" } : new[] { "Credits", "TheEnd" });
+            music.clip = Voices.Clip("Music", "credits");
+            voice.clip = Voices.Clip("Music", "birds");
+            voice.loop = true;
+            Hush(0f);
+            music.Play();
+            voice.Play();
+            LogManager.Info("credits: the names");
+            Texture2D names = pictures["Credits"];
+            float over = RollFrom + ((names == null ? 0f : names.height) + RollStart) / RollPerSecond;
+            Vector2 size = names == null ? Vector2.one : new Vector2(View.x / names.width, View.y / names.height);
+            picture.color = Color.black;
+            picture.mainTexture = names;
+            picture.mainTextureScale = size;
+            screen.gameObject.SetActive(true);
+            bool skipped = false;
+            for (float t = 0f; t < over && !skipped; t += Time.deltaTime)
+            {
+                picture.color = Color.white * Mathf.Clamp01((t - NamesIn) / NamesFadeIn);
+                float top = Mathf.Max(0f, t - RollFrom) * RollPerSecond - RollStart;   // of the view, on the picture
+                picture.mainTextureOffset = new Vector2(0.5f - size.x / 2f, 1f - (top / View.y + 1f) * size.y);
+                Hush(t - over + HushBefore);
+                skipped = Skip(t);
+                yield return null;
+            }
+            if (graves)
+            {
+                yield return Last("Peaceful", GravesFadeIn, GravesFor, false);
+                yield return Last("Lorekeeper", CertificateFadeIn, CertificateFor, true);
+            }
+            else yield return Last("TheEnd", EndFadeIn, EndFor, true);
+            music.Stop();
+            voice.Stop();
+            screen.gameObject.SetActive(false);
+            LogManager.Info("credits over");
+        }
+
+        // One of the pictures after the names. The sound goes with the very last.
+        IEnumerator Last(string name, float fadeIn, float shownFor, bool over)
+        {
+            LogManager.Info("credits: " + name);
+            picture.mainTexture = pictures[name];
+            picture.mainTextureScale = Vector2.one;
+            picture.mainTextureOffset = Vector2.zero;
+            float light = 0f;
+            bool skipped = false;
+            for (float t = 0f; t < shownFor && !skipped; t += Time.deltaTime)
+            {
+                light = Mathf.Clamp01(t / fadeIn);
+                picture.color = Color.white * light;
+                Hush(hushed + Time.deltaTime);
+                skipped = Skip(PromptFor);
+                yield return null;
+            }
+            prompt.gameObject.SetActive(false);
+            skip.Tick(false, false);
+            for (float left = 1f; left > 0f; left -= Time.deltaTime / FadeTime)
+            {
+                picture.color = Color.white * (light * left);
+                Hush(hushed + Time.deltaTime);
+                if (over)
+                {
+                    music.volume *= left;
+                    voice.volume *= left;
+                }
+                yield return null;
+            }
+            picture.color = Color.black;
+        }
+
+        void Hush(float since)
+        {
+            hushed = graves ? Mathf.Max(0f, since) : 0f;
+            float gone = Mathf.Clamp01(hushed / HushFor);
+            music.volume = 1f - gone;
+            voice.volume = BirdsMost * gone;
         }
 
         public void Dispose()
