@@ -18,6 +18,8 @@ namespace GtagPizzaSim
         static readonly Vector2 TabSize = new Vector2(0.044f, 0.022f);
         static readonly Vector2 ExitAt = new Vector2(0f, -0.062f);
         static readonly Vector2 ExitSize = new Vector2(0.17f, 0.04f);
+        static readonly Vector2 StartAt = new Vector2(0f, -0.014f);
+        static readonly Vector2 StartSize = new Vector2(0.17f, 0.034f);
         const float HoldFor = 2.5f;   // NEW GAME wipes the save, so it is held, not clicked
 
         readonly Press toggle = new Press();
@@ -27,6 +29,8 @@ namespace GtagPizzaSim
         TextMeshPro room;
         TextMeshPro hint;
         MenuButton leave;
+        MenuButton start;       // the treehouse button, for the desktop, where hands can't reach it
+        ModButton treehouse;
         HoldButton newGame;
 #if DEBUG
         GameObject devPage;
@@ -38,8 +42,9 @@ namespace GtagPizzaSim
         bool desktop;   // opened with 5: on the desktop view, not in the headset
 
         // True while open in the headset: the pointer is the menu's then.
-        public bool Tick(ControllerInputPoller poller, Pointer pointer, Game game)
+        public bool Tick(ControllerInputPoller poller, Pointer pointer, Game game, ModButton treehouse)
         {
+            this.treehouse = treehouse;
             Keyboard keys = Keyboard.current;
             bool five = keys != null && (keys.digit5Key.wasPressedThisFrame || keys.numpad5Key.wasPressedThisFrame);
             if (toggle.Down(poller.rightControllerSecondaryButton) || five)
@@ -64,6 +69,9 @@ namespace GtagPizzaSim
             hint.Show(lines.Length > 2 ? lines[2] : "");
             leave.Root.gameObject.SetActive(game.CanLeave);
             newGame.Root.gameObject.SetActive(game.CanStartOver);
+            bool canStart = desktop && game.CanStartOver && treehouse != null;
+            start.Root.gameObject.SetActive(canStart);
+            hint.gameObject.SetActive(!canStart);   // its words are in the same place
 #if DEBUG
             dev.Tick();
             mainTab.Selected = mainPage.activeSelf;
@@ -101,6 +109,11 @@ namespace GtagPizzaSim
             {
                 open = false;
                 game.Exit();
+            }));
+            start = panel.Add(new MenuButton(m, line, StartAt, StartSize, "START", 0.16f, () =>
+            {
+                open = false;
+                this.treehouse.ButtonActivationWithHand(false);
             }));
             newGame = new HoldButton(panel, m, ExitAt, ExitSize, "HOLD: NEW GAME", 0.14f, HoldFor);
 

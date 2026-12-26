@@ -68,7 +68,7 @@ namespace GtagPizzaSim
             ControllerInputPoller poller = ControllerInputPoller.instance;
             if (!ready || !GorillaTagger.hasInstance || poller == null) return;
 
-            bool menuOpen = menu.Tick(poller, pointer, game);
+            bool menuOpen = menu.Tick(poller, pointer, game, startButton);
             game.Tick(poller, menuOpen ? null : pointer);
             pointer.HideIfIdle();
 
