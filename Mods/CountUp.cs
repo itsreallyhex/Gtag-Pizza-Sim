@@ -43,9 +43,7 @@ namespace GtagPizzaSim
             labels[line].Show(Mathf.FloorToInt(shown).ToString());
             if (shown < target)
             {
-                if (Time.time < nextBlip) return false;
-                nextBlip = Time.time + (line >= targets.Length - 2 ? FastBlipEvery : BlipEvery);
-                Voices.Play("Office", "blip");
+                if (TimeUtilities.Due(ref nextBlip, line >= targets.Length - 2 ? FastBlipEvery : BlipEvery)) Voices.Play("Office", "blip");
                 return false;
             }
             line++;

@@ -46,7 +46,7 @@ namespace GtagPizzaSim
         {
             if (Moved) return !DevTools.Harmless;
             Moved = true;
-            string pose = who.Shifts[Random.Range(0, who.Shifts.Length)];
+            string pose = who.Shifts.Pick();
             who.Creep(pose);
             LogManager.Info(who.Name + " creeps toward " + pose);
             return false;

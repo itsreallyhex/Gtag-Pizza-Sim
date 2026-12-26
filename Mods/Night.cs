@@ -225,9 +225,9 @@ namespace GtagPizzaSim
             var rooms = new List<int> { 1, 2, 3, 4, 5 };
             foreach (string name in hunting)
             {
-                int pick = Random.Range(0, rooms.Count);
-                hunters.Add(new Hunter(name, rooms[pick]));
-                rooms.RemoveAt(pick);
+                int room = rooms.Pick();
+                hunters.Add(new Hunter(name, room));
+                rooms.Remove(room);
             }
             nextMove = MoveInterval;
 
@@ -386,7 +386,7 @@ namespace GtagPizzaSim
                 if (!h.Spoke && clock >= VoiceAfter && NextToOpening(h.Room) && NightLines.TryGetValue(h.Name, out string[] lines))
                 {
                     h.Spoke = true;
-                    string said = lines[Random.Range(0, lines.Length)];
+                    string said = lines.Pick();
                     Voices.PlayAt(h.Name, said, Lamp(SideOf(h.Room)).Mouth.position);
                     LogManager.Info(h.Name + " says " + said + " from room " + h.Room);
                 }

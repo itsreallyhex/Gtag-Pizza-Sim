@@ -140,7 +140,7 @@ namespace GtagPizzaSim
             walls = place.Find<Collider>("Barrier_Floor").bounds;
             reach = walls.size.Flat().magnitude;
             spawn = place.PlayerSpawn;
-            door = (spawn.position - place.Find("Ahead").position).Flat().normalized;
+            door = place.TowardDoor;
             entrance = new Footprint(spawn.position + door * EntranceHalf.y / 2f, EntranceHalf, 0f);
             for (int i = 1; place.Find("Table_" + i) != null; i++) Add(place.Find("Table_" + i), null);
             foreach (Good g in Good.All.Where(g => g.Stands))
@@ -250,9 +250,8 @@ namespace GtagPizzaSim
             if (lands) Move(aimed, ray.GetPoint(along) + grip, aimed.Yaw);
             pointer.Point(lands ? Mathf.Min(along, reach) : reach, lands && along < reach);
             if (!poller.rightControllerPrimaryButton) nextTurn = 0f;
-            else if (Time.time >= nextTurn)
+            else if (TimeUtilities.Due(ref nextTurn, TurnEvery))
             {
-                nextTurn = Time.time + TurnEvery;
                 Move(aimed, aimed.At, aimed.Yaw + Step);
                 ControllerUtilities.Click();
             }
