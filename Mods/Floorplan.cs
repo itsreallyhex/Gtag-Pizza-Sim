@@ -5,14 +5,17 @@ using UnityEngine;
 
 namespace GtagPizzaSim
 {
-    // What stands in the pizzeria and where. In blueprint mode the player points at a table or an attraction, holds the
-    // trigger, slides it over the floor, turns it with A and lets go; a frame round it is red where it won't fit. As in
-    // FNAF 6, stages stay at the back wall and animatronics only stand on their places: point at one and pick who. The rest
+    // What stands in the pizzeria and where. In blueprint mode the player points at a table or an attraction and turns it with
+    // the left stick, or holds the trigger to take it along, the stick up or down for further or closer; a frame round it is
+    // red where it won't fit. As in FNAF 6, stages stay at the back wall and animatronics only stand on their places: point at one and pick who. The rest
     // wait, out of the room. Whatever the player never placed finds a place by itself.
     public sealed class Floorplan
     {
-        const float Step = 15f;           // degrees A turns it by
-        const float TurnEvery = 0.12f;    // seconds, while A is held
+        const float TurnSpeed = 120f;     // degrees a second with the stick all the way
+        const float PushSpeed = 3f;       // metres a second, the same
+        const float StickRest = 0.25f;    // how far the stick moves before it counts
+        const float Straight = 4f;        // degrees: let go this close to a quarter turn and it is one
+        const float Nearest = 0.6f;       // metres from the hand
         const float Search = 0.2f;        // metres between the places tried
         static readonly Vector2 Day1Half = new Vector2(4.03f, 3.2f);
         const float StageGap = 0.05f;
@@ -127,9 +130,11 @@ namespace GtagPizzaSim
         bool holding;
         Vector3 from;      // where it was picked up
         float fromYaw;
-        float height;      // of the plane the ray slides it on
-        Vector3 grip;      // from the ray's point there to the thing
-        float nextTurn;
+        Vector3 at;        // where it is held; the walls may keep it from there
+        bool dragging, turning;
+        float far;         // from the hand, along the floor
+        float side;        // degrees from where the hand points to it
+        Vector3 ahead;     // where the hand points, along the floor
 
         // tables: in the room already; the goods' models: in it too, all shown
         public Floorplan(Place place, Progress saved)
@@ -234,30 +239,49 @@ namespace GtagPizzaSim
         public bool Tick(Pointer pointer, bool clicked, ControllerInputPoller poller)
         {
             Ray ray = Pointer.Ray;
+            Vector2 stick = poller.leftControllerPrimary2DAxis;
+            bool drag = Pointer.Held(poller);
+            float push = drag && Mathf.Abs(stick.y) > Mathf.Abs(stick.x) ? Lean(stick.y) : 0f;
+            float turn = push == 0f ? Lean(stick.x) : 0f;
             if (!holding)
             {
                 Aim(ray, out float distance);
                 bool on = aimed != null || aimedSpot != null;
                 pointer.Point(on ? distance : reach, on);
-                if (!clicked) return false;
-                if (aimedSpot != null || picking != null) Pick(aimedSpot);
-                if (aimed == null) return false;
-                Lift(ray, distance);
+                if (clicked && (aimedSpot != null || picking != null)) Pick(aimedSpot);
+                if (aimed == null || !clicked && turn == 0f) return false;
+                Lift();
             }
 
-            float along = (height - ray.origin.y) / ray.direction.y;
-            bool lands = along > 0f;   // else it points up: the thing waits. Past the walls it stops at them.
-            if (lands) Move(aimed, ray.GetPoint(along) + grip, aimed.Yaw);
-            pointer.Point(lands ? Mathf.Min(along, reach) : reach, lands && along < reach);
-            if (!poller.rightControllerPrimaryButton) nextTurn = 0f;
-            else if (TimeUtilities.Due(ref nextTurn, TurnEvery))
-            {
-                Move(aimed, aimed.At, aimed.Yaw + Step);
-                ControllerUtilities.Click();
-            }
+            if (drag) Drag(ray, push);
+            dragging = drag;
+            float yaw = aimed.Yaw + turn * TurnSpeed * Time.deltaTime;
+            float quarter = Mathf.Round(yaw / 90f) * 90f;
+            if (turning && turn == 0f && Mathf.Abs(yaw - quarter) < Straight) yaw = quarter;
+            turning = turn != 0f;
+            Move(aimed, at, yaw);
+            pointer.Point(Mathf.Min(Vector3.Distance(ray.origin, aimed.At), reach), false);
             bool fits = Fits(aimed);
             line.color = fits ? Free : Taken;
-            return !Pointer.Held(poller) && Drop(fits);
+            return !drag && !turning && Drop(fits);
+        }
+
+        static float Lean(float stick) => Mathf.Sign(stick) * Mathf.InverseLerp(StickRest, 1f, Mathf.Abs(stick));
+
+        // It goes round the player with the hand, always as far away as it was: a ray to the floor runs off, or never lands.
+        void Drag(Ray ray, float push)
+        {
+            Vector3 flat = ray.direction.Flat();
+            if (flat.magnitude > 0.1f || !dragging) ahead = flat.normalized;   // straight up or down points nowhere
+            Vector3 away = (aimed.At - ray.origin).Flat();
+            if (!dragging)
+            {
+                far = away.magnitude;
+                side = Vector3.SignedAngle(ahead, away, Vector3.up);
+            }
+            // from where it really is, or at a wall the stick would do nothing for a while
+            if (push != 0f) far = Mathf.Max(Mathf.Min(far, away.magnitude) + push * PushSpeed * Time.deltaTime, Mathf.Min(far, Nearest));
+            at = ray.origin + Quaternion.AngleAxis(side, Vector3.up) * ahead * far;
         }
 
         public void Animate()
@@ -385,14 +409,12 @@ namespace GtagPizzaSim
             if (aimed != null) aimed.Frame.SetActive(true);
         }
 
-        void Lift(Ray ray, float distance)
+        void Lift()
         {
             holding = true;
-            from = aimed.At;
+            dragging = turning = false;
+            at = from = aimed.At;
             fromYaw = aimed.Yaw;
-            Vector3 hit = ray.GetPoint(distance);
-            height = Mathf.Min(hit.y, ray.origin.y - 0.15f);   // under the hand, or the ray would never meet the plane it slides on
-            grip = aimed.At - hit;
             Solid(false);
             ControllerUtilities.Click();
         }
@@ -406,7 +428,7 @@ namespace GtagPizzaSim
             Solid(true);
             bool moved = stays && (aimed.At != from || aimed.Yaw != fromYaw);
             Voices.PlayAt("Sfx", stays ? "poof02" : "poof08", aimed.At);
-            LogManager.Info(aimed.Id + (moved ? " moved to " : stays ? " left at " : " does not fit there, back to ") + (aimed.At - room.position).ToString("F2") + ", turned " + aimed.Yaw);
+            LogManager.Info(aimed.Id + (moved ? " moved to " : stays ? " left at " : " does not fit there, back to ") + (aimed.At - room.position).ToString("F2") + ", turned " + aimed.Yaw.ToString("F0"));
             if (moved) Save();
             return moved;
         }

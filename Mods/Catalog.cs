@@ -108,7 +108,7 @@ namespace GtagPizzaSim
             moneyToo = Money(blueprint);
             sheet.Button(blueprint, null, ModeAt, () => Show(false));
             Sheet.Text(blueprint, HelpAt, SmallText, TextAlignmentOptions.TopLeft, Ink)
-                .Show("Point at a thing in the room and hold the trigger: it slides where you point. A turns it. Red: it won't fit there.\nPull the trigger on a stage's place to pick who stands there.");
+                .Show("Point at a thing in the room.\nTurn it: left joystick left or right.\nMove it: hold the trigger and point.\nJoystick up or down: further, closer.\nRed: it won't fit there.\nTrigger on a stage: pick who stands.");
             putBack = new HoldButton(panel, blueprint, Sheet.Middle(BuyAt), BuyAt.size * Sheet.Metres, "HOLD: PUT BACK", 0.075f, PutBackFor);
             standing = Sheet.Text(blueprint, new Rect(StatsAt.x + 8f, StatsAt.y + 8f, StatsAt.width - 16f, StatsAt.height - 16f), SmallText, TextAlignmentOptions.TopLeft, Color.white);
             for (int i = 0; i < Good.All.Count(g => g.Weight > 0); i++) AddFace(i);
