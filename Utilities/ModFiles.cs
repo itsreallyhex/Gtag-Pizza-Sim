@@ -21,11 +21,15 @@ namespace GtagPizzaSim
             }
         }
 
-        // For the player to read; "" if all is there. files.txt is the csproj's list of what the mod needs.
+        // files.txt is the csproj's list of what the mod needs
+        static string[] Names => Encoding.UTF8.GetString(Resource("files.txt")).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+        public static bool AnyIn(string folder) => Names.Any(f => File.Exists(Path.Combine(folder, f)));
+
+        // For the player to read; "" if all is there.
         public static string Missing()
         {
-            List<string> gone = Encoding.UTF8.GetString(Resource("files.txt")).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(f => !File.Exists(Path.Combine(Plugin.Folder, f))).ToList();
+            List<string> gone = Names.Where(f => !File.Exists(Path.Combine(Plugin.Folder, f))).ToList();
             if (gone.Count == 0) return "";
             LogManager.Warn("missing files: " + string.Join(", ", gone));
             IEnumerable<string> what = gone.Count <= NamesAtMost ? gone : gone.GroupBy(f => f.Split('\\')[0]).Select(g => g.Count() + " in " + g.Key);

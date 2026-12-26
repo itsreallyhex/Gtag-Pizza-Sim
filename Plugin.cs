@@ -15,12 +15,11 @@ namespace GtagPizzaSim
         // "" when ScriptEngine loaded it, from memory
         public static readonly string Dll = typeof(Plugin).Assembly.Location;
 
-        // the mod's sounds, models and pictures: beside its DLL, or in SaveFolder without one
-#if MONKEFORGE
-        public static readonly string Folder = SaveFolder;   // the DLL comes alone, maybe straight into plugins
-#else
-        public static readonly string Folder = Dll != "" ? Path.GetDirectoryName(Dll) : SaveFolder;
-#endif
+        // the mod's sounds, models and pictures: beside its DLL if they came with it, as in the zip. A DLL alone may be
+        // straight in plugins, so its files go in SaveFolder.
+        public static readonly string Folder = Dll != "" && ModFiles.AnyIn(Path.GetDirectoryName(Dll)) ? Path.GetDirectoryName(Dll) : SaveFolder;
+
+        public static bool DllAlone => Dll != "" && Folder == SaveFolder;
 
         // next to the game, so replacing the mod's folder never takes the save with it
         public static string SaveFolder => Path.Combine(Paths.GameRootPath, "GtagPizzaSim");

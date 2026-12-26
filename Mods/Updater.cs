@@ -32,12 +32,10 @@ namespace GtagPizzaSim
         const string Releases = "https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/";
 #if MONKEFORGE
         // MonkeForge gets the DLL alone and does its updates: this only gets the files that belong to it
-        public const string Verb = "DOWNLOAD";
-        public static readonly bool DllAlone = true;
+        public static readonly bool OnlyFiles = true;
         static string from = Releases + "download/v" + PluginInfo.Version + "/GtagPizzaSim.zip";
 #else
-        public const string Verb = "UPDATE";
-        public static readonly bool DllAlone = false;
+        public static readonly bool OnlyFiles = false;
         // the newest release's zip; "" keeps all this off
         static string from = Releases + "latest/download/GtagPizzaSim.zip";
 #endif

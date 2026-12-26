@@ -40,7 +40,7 @@ namespace GtagPizzaSim
                 if (sign.Clear()) onPress();
             });
             Transform t = start.transform;
-            ModButton update = Key(source, t, "GtagPizzaSimUpdate", Updater.Verb, At(t, UpdateAt), Updater.Fetch);
+            ModButton update = Key(source, t, "GtagPizzaSimUpdate", "", At(t, UpdateAt), Updater.Fetch);
             Transform board = t.ChildInMetres("Sign", At(t, SignAt), Quaternion.LookRotation(-WallNormal, Vector3.up));
             TMP_Text text = TextUtilities.Label(board, "", SignSize, SignBox, Vector3.zero, FontStyles.UpperCase, TextAlignmentOptions.Bottom, SignColor);
             if (Title(t) is TMP_Text title) text.font = title.font;
@@ -81,7 +81,7 @@ namespace GtagPizzaSim
             return button;
         }
 
-        // The text over the button: what is missing or new. UPDATE shows only while there is something to get.
+        // The text over the button: what is missing or new. The second button shows only while there is something to get.
         sealed class Sign : MonoBehaviour
         {
             TMP_Text text;
@@ -104,16 +104,21 @@ namespace GtagPizzaSim
             {
                 if (Updater.Now == Updater.Step.Got) Updater.PutInPlace(letGo);
                 update.SetActive(Updater.CanFetch || CouldNotLook);
+                if (Title(update.transform) is TMP_Text verb) verb.Show(Verb);
                 text.Show(Words());
             }
 
-            bool CouldNotLook => Updater.DllAlone && Updater.Now == Updater.Step.Idle && missing != "";
+            // with the DLL alone they never had a zip, and at first every file is missing: not an update yet
+            bool Alone => Updater.OnlyFiles || Plugin.DllAlone && missing != "";
 
-            // with the DLL alone they never had a zip, and at first every file is missing
+            string Verb => Alone ? "DOWNLOAD" : "UPDATE";
+
+            bool CouldNotLook => Alone && Updater.Now == Updater.Step.Idle && missing != "";
+
             string Words()
             {
-                bool alone = Updater.DllAlone, all = missing == "";
-                string press = "\nPRESS " + Updater.Verb;
+                bool alone = Alone, all = missing == "";
+                string press = "\nPRESS " + Verb;
                 switch (Updater.Now)
                 {
                     case Updater.Step.Offered:
