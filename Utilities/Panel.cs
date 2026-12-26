@@ -11,7 +11,6 @@ namespace GtagPizzaSim
     {
         static readonly Quaternion InHand = Quaternion.LookRotation(Vector3.left, Vector3.forward);   // facing the hand's +X, top along +Z
         static readonly Vector3 DesktopAt = new Vector3(0f, 0f, 0.5f);   // in front of the desktop camera, about half its height
-        static Camera desktopCamera;
 
         readonly Vector2 size;
         readonly Vector3 handOffset;   // metres
@@ -86,7 +85,7 @@ namespace GtagPizzaSim
 
         void Follow()
         {
-            Transform owner = Desktop ? DesktopCamera.transform : GorillaTagger.Instance.leftHandTransform;
+            Transform owner = Desktop ? DesktopView.Camera.transform : GorillaTagger.Instance.leftHandTransform;
             if (Root.parent != owner)
             {
                 Root.SetParent(owner, false);
@@ -98,8 +97,6 @@ namespace GtagPizzaSim
             Root.localScale = owner.LocalMetres(Vector3.one);
         }
 
-        static Camera DesktopCamera => desktopCamera != null ? desktopCamera : desktopCamera = GorillaTagger.Instance.thirdPersonCamera.GetComponentInChildren<Camera>();
-
         bool MouseAim(out Vector3 hit)
         {
             hit = default;
@@ -107,7 +104,7 @@ namespace GtagPizzaSim
             Clicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
             Held = mouse != null && mouse.leftButton.isPressed;
             if (mouse == null) return false;
-            Ray ray = DesktopCamera.ScreenPointToRay(mouse.position.ReadValue());
+            Ray ray = DesktopView.Camera.ScreenPointToRay(mouse.position.ReadValue());
             if (!new Plane(-Root.forward, Root.position).Raycast(ray, out float distance)) return false;
             hit = ray.GetPoint(distance);
             return Pointer.Over(hit, Root.position, size / 2f, Root.right, Root.up);

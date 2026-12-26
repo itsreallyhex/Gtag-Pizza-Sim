@@ -80,7 +80,8 @@ namespace GtagPizzaSim
         {
             Transform t = MaterialUtilities.Primitive(PrimitiveType.Quad, material, cam.transform);
             t.name = "GtagPizzaSimFade";
-            t.gameObject.layer = FirstLayer(cam.cullingMask);
+            // the headset's on a layer only it draws, so the desktop does not see both when it looks from the head
+            t.gameObject.layer = cam.transform == PlayerUtilities.Head ? (int)UnityLayer.FirstPersonOnly : FirstLayer(cam.cullingMask);
             float scale = Mathf.Max(cam.transform.lossyScale.z, 1e-4f);
             t.localPosition = new Vector3(0f, 0f, (cam.nearClipPlane + Distance) / scale);
             t.localScale = Vector3.one * (2f / scale);   // metres wide at a centimetre: both eyes and any field of view
