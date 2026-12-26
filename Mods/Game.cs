@@ -95,6 +95,7 @@ namespace GtagPizzaSim
         const float SalvageSeated = 1.3f;
         const float SalvageLift = 0.3f;   // the salvage lunges were made for a head at 1 m
         const float OfficeSeated = 1.05f;
+        const float OfficeView = 60f;   // degrees, the desktop's picture of an attack
         // what the office chair faces: the CRT's glow, since CRT_Screen's own position is the middle of the room
         const string Desk = "LightPos_L_ScreenGlow";
 
@@ -733,7 +734,8 @@ namespace GtagPizzaSim
             if (on)
             {
                 Voices.Silence();
-                DesktopView.Watch(who.Position);
+                if (current == salvage) DesktopView.Watch(who.Position, who.SalvageView, who.SalvageRise);
+                else DesktopView.Watch(who.Position, OfficeView);
             }
             else DesktopView.Back();
         }

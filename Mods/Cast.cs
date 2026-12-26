@@ -31,6 +31,7 @@ namespace GtagPizzaSim
                 NightDeathLines = new[] { "shouldhaveknown1", "notexpected", "birthday1" },
                 AttackLight = 0.7f,
                 SalvageAttack = new Jumpscare { Clip = "SalvageGrab" },
+                SalvageRise = 0.15f,   // her face ends above the player's eyes
                 NightAttack = new Jumpscare { Clip = "NightJumpscare" },
             },
             new Animatronic("MoltenFreddy")
@@ -48,6 +49,7 @@ namespace GtagPizzaSim
                 // On the table Back keeps his face, 0.5 m in front of his feet, under the lamp; his clip lunges from there.
                 // The eye lights on the clip's fifth frame, and on the office one's third, in red.
                 SalvageAttack = new Jumpscare { Back = 0.46f, EyeLitAt = 4f / 30f, EyeGlow = Color.white * 2f },
+                SalvageView = 92f,   // his face ends the closest; the camera can't go back, the player's own gorilla is there
                 NightAttack = new Jumpscare { Clip = "NightJumpscare", EyeLitAt = 2f / 30f, EyeGlow = new Color(2f, 0.1f, 0.1f) },
             },
             new Animatronic("Lefty")

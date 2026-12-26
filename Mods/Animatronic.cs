@@ -28,6 +28,9 @@ namespace GtagPizzaSim
 
         public readonly string Name;
         public float Scale;                  // model units to room metres
+        // the desktop's picture of the attack over the table: degrees from top to bottom, and metres over the player's eyes
+        public float SalvageView = 80f;
+        public float SalvageRise;
         public string[] Shifts;              // the poses it can move to on the table; one at random before each attack
         public float MeanWait;               // average seconds of reading before it moves, and again before it attacks
         public string Presence;              // the sound that gives it away once the player has missed its move; null for none
