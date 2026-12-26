@@ -50,6 +50,8 @@ namespace GtagPizzaSim
         readonly Dictionary<string, int> soldAsIs = new Dictionary<string, int>();   // the risk a sale added, by Good.Id
         public List<int> Ads { get; private set; } = new List<int>();   // the sponsors signed, by their day
         public List<int> Equipment { get; private set; } = new List<int>();   // the office computer's upgrades, by task list
+        public int MazeRound { get; private set; } = 1;   // of Fruity Maze, the one PLAY starts
+        public bool MazeSecret { get; private set; }      // its last round was seen to the end
         public bool OfferOpen => Night <= Offer.Pays.Length && !Ads.Contains(Night);
         // who got in by themselves, and the last night they had their chance; FNAF 6 never tells the player
         List<string> sneaked = new List<string>();
@@ -100,6 +102,8 @@ namespace GtagPizzaSim
                 if (values.ContainsKey("stage")) progress.OnStage = Entries(Text("stage"), 2).GroupBy(p => p[0]).ToDictionary(p => p.Key, p => p.First()[1]);
                 progress.Ads = Numbers(Text("ads")).Where(day => day >= 1 && day <= Offer.Pays.Length).Distinct().ToList();
                 progress.Equipment = Numbers(Text("equipment")).Where(list => list >= 0 && list < EquipmentCosts.Length).Distinct().ToList();
+                progress.MazeRound = Math.Max(1, Math.Min(FruityMaze.Rounds, Whole("maze", 1)));
+                progress.MazeSecret = Yes("mazesecret");
                 progress.sneaked = List(Text("sneaked")).Intersect(Cast.Week).ToList();
                 progress.sneakedFor = Whole("sneakedfor", 0);
                 progress.Court.Load(Text("suits"), Yes("suitsdone"));
@@ -274,6 +278,14 @@ namespace GtagPizzaSim
             Save();
         }
 
+        // on to the next one; after the last, the first again
+        public void FinishMaze()
+        {
+            if (MazeRound == FruityMaze.Rounds) MazeSecret = true;
+            MazeRound = MazeRound % FruityMaze.Rounds + 1;
+            Save();
+        }
+
         public void SetNight(int night)
         {
             Night = InWeek(night);
@@ -294,6 +306,8 @@ namespace GtagPizzaSim
             soldAsIs.Clear();
             Ads.Clear();
             Equipment.Clear();
+            MazeRound = 1;
+            MazeSecret = false;
             sneaked.Clear();
             sneakedFor = 0;
             SalvagedBefore = false;
@@ -336,6 +350,8 @@ namespace GtagPizzaSim
                 "room=" + Room,
                 "ads=" + string.Join(",", Ads),
                 "equipment=" + string.Join(",", Equipment),
+                "maze=" + MazeRound,
+                "mazesecret=" + (MazeSecret ? 1 : 0),
                 "sneaked=" + string.Join(",", sneaked),
                 "sneakedfor=" + sneakedFor,
                 "suits=" + Court.Save(),

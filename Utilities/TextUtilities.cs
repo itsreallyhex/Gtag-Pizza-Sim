@@ -7,10 +7,13 @@ namespace GtagPizzaSim
 {
     public static class TextUtilities
     {
-        static TMP_FontAsset font;
+        static TMP_FontAsset font, pixel;
 
         // the game's default, LiberationSans SDF
         public static TMP_FontAsset Font => font != null ? font : font = TMP_Settings.defaultFontAsset ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+
+        // the one on GT's own signs, or the default without it
+        public static TMP_FontAsset Pixel => pixel != null ? pixel : pixel = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault(f => f.name == "UtopiumPixel SDF") ?? Font;
 
         // Text read from the parent's -Z side, like a quad. box and at are in the parent's units.
         public static TextMeshPro Label(Transform parent, string text, float size, Vector2 box, Vector3 at,

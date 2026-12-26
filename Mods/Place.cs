@@ -79,6 +79,9 @@ namespace GtagPizzaSim
         // where the player lands
         public Transform PlayerSpawn => Find("PlayerSpawn");
 
+        // along the floor, from the middle of a pizzeria
+        public Vector3 TowardDoor => (PlayerSpawn.position - Find("Ahead").position).Flat().normalized;
+
         public float Floor => root.transform.position.y;
 
         public T Find<T>(string name) where T : Component => Find(name).GetComponent<T>();

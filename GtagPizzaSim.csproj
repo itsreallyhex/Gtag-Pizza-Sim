@@ -69,7 +69,7 @@
     <ModFile Include="Unity\Bundles\scrapbaby;Unity\Bundles\moltenfreddy;Unity\Bundles\lefty;Unity\Bundles\scraptrap;Unity\Bundles\items"><To>models\%(Filename)</To></ModFile>
     <ModFile Include="Unity\Bundles\voices\*" Exclude="Unity\Bundles\voices\*.manifest"><To>voices\%(Filename)</To></ModFile>
     <ModFile Include="Unity\Bundles\pictures\*.bundle"><To>pictures\%(Filename)%(Extension)</To></ModFile>
-    <ModFile Include="$(GamePath)\GtagPizzaSim\pictures\**\*.jpg" Exclude="$(GamePath)\GtagPizzaSim\pictures\Catalog\*"><To>pictures\%(RecursiveDir)%(Filename)%(Extension)</To></ModFile>
+    <ModFile Include="$(GamePath)\GtagPizzaSim\pictures\**\*.jpg;$(GamePath)\GtagPizzaSim\pictures\**\*.png" Exclude="$(GamePath)\GtagPizzaSim\pictures\Catalog\*"><To>pictures\%(RecursiveDir)%(Filename)%(Extension)</To></ModFile>
   </ItemGroup>
   <!-- their names go into the DLL, for ModFiles.Missing -->
   <Target Name="ListFiles" BeforeTargets="BeforeBuild">

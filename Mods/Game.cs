@@ -56,6 +56,7 @@ namespace GtagPizzaSim
         const float FiredFade = 4.25f;
 
         static readonly Vector3 SlideSeat = new Vector3(0f, 500f, 120f);
+        static readonly Vector3 MinigameCorner = new Vector3(-14.4f, 500f, -180f);
 
         // extra dark, so only the lamp shows the animatronic: in VR any move is easy to spot. The glow's colour is FNAF 6's.
         readonly Place salvage = new Place("salvage.bundle", "Salvage", new Vector3(0f, 500f, 60f), 1f, 0.6f,
@@ -112,6 +113,7 @@ namespace GtagPizzaSim
         Tape tape;       // the opening's; none on a normal day
         DayTapes day;    // a normal day's; none in the opening
         Morning morning;
+        Minigame minigame;      // played from the morning, with no room loaded
         Night night;
         SlideShow slides;       // the narrator's: after the opening, and the certificates
         Completion completion;
@@ -121,8 +123,8 @@ namespace GtagPizzaSim
 
         public void Enter()
         {
-            LogManager.Info("start pressed: busy " + busy + ", cutscene " + cutscene + ", in a room " + (current != null) + ", player " + (GTPlayer.Instance != null) + ", zones " + (ZoneManagement.instance != null) + ", public lobby " + InPublicLobby);
-            if (!CanMove || current != null) return;
+            LogManager.Info("start pressed: busy " + busy + ", cutscene " + cutscene + ", in a room " + Inside + ", player " + (GTPlayer.Instance != null) + ", zones " + (ZoneManagement.instance != null) + ", public lobby " + InPublicLobby);
+            if (!CanMove || Inside) return;
             LeavePublicLobby();
             Run(Move(Begin()));
         }
@@ -138,22 +140,25 @@ namespace GtagPizzaSim
             _ = NetworkSystem.Instance.ReturnToSinglePlayer();
         }
 
+        // out of a minigame, back to the pizzeria; out of a room, back to Gorilla Tag
         public void Exit()
         {
-            if (CanMove && current != null) Run(Move(Leave()));
+            if (CanLeave) Run(Move(minigame != null ? StartMorning() : Leave()));
         }
 
         // moving, or only watching: nothing the player does counts
         bool Occupied => busy || cutscene;
 
+        bool Inside => current != null || minigame != null;
+
         bool InPizzeria => current != null && pizzerias.Contains(current);
 
         bool CanMove => !Occupied && GTPlayer.Instance != null && ZoneManagement.instance != null;
 
-        public bool CanLeave => CanMove && current != null;
+        public bool CanLeave => CanMove && Inside;
 
         // only outside the pizzeria, so a night is never wiped from under the player
-        public bool CanStartOver => CanMove && current == null;
+        public bool CanStartOver => CanMove && !Inside;
 
         public void NewGame()
         {
@@ -168,6 +173,7 @@ namespace GtagPizzaSim
         string Where =>
             ending ? "The end of the week." :
             Occupied ? "Moving..." :
+            minigame != null ? minigame.Status :
             current == null ? "Not in the pizzeria.\nPress GTAG PIZZASIM in the treehouse." :
             InPizzeria ? "Pizzeria\nShop, then press FINISHED! on the door." :
             current == salvage ? "Salvage room\n" + (tape != null ? "Press the tape player." : day != null && day.HenryTalking ? "Listen to Henry." : "Fill in the checklist.") :
@@ -196,6 +202,11 @@ namespace GtagPizzaSim
                 }
             }
             if (Occupied) return;
+            if (minigame != null)
+            {
+                if (minigame.Tick()) Run(Move(StartMorning()));
+                return;
+            }
             if (morning != null)
             {
                 morning.Tick(poller, pointer);
@@ -301,9 +312,8 @@ namespace GtagPizzaSim
             yield return Open(pizzeria);
             if (!pizzeria.Loaded) yield break;
             who = null;
-            Vector3 inward = (pizzeria.Find("Ahead").position - pizzeria.PlayerSpawn.position).Flat().normalized;
-            pizzeria.Attach("Finish_Button", FinishMorning, 0f, inward * 0.05f);
-            morning = new Morning(pizzeria, Saved, Upgrade, Bankrupt);
+            pizzeria.Attach("Finish_Button", FinishMorning, 0f, pizzeria.TowardDoor * -0.05f);
+            morning = new Morning(pizzeria, Saved, Upgrade, Bankrupt, PlayMaze);
             yield return morning.Load();
             yield return Show(pizzeria, "Ahead");
             LogManager.Info("Morning in the pizzeria");
@@ -315,6 +325,24 @@ namespace GtagPizzaSim
             Voices.Play("Sfx", "twinkle05");
             Saved.LetIn();
             Run(Move(StartSalvage()));
+        }
+
+        void PlayMaze() => Play("the fruity maze", () => new FruityMaze(MinigameCorner, Saved.MazeRound, Saved.FinishMaze));
+
+        void Play(string name, System.Func<Minigame> make)
+        {
+            if (InPizzeria && !Occupied) Run(Move(ToMinigame(name, make)));
+        }
+
+        IEnumerator ToMinigame(string name, System.Func<Minigame> make)
+        {
+            Clear();
+            minigame = make();
+            yield return minigame.Load();
+            yield return TeleportUtilities.SwitchZones(new[] { GTZone.none }, FarClip);   // also the physics step its colliders need
+            TeleportUtilities.PutHead(minigame.Start, minigame.Facing);
+            TeleportUtilities.Face(minigame.Start + minigame.Facing * Vector3.forward);
+            LogManager.Info("In " + name);
         }
 
         // the morning goes on in the bigger room
@@ -578,6 +606,7 @@ namespace GtagPizzaSim
         // what the skip button would skip now; "" when there is nothing to
         public string DevSkippable =>
             NightLive ? "NIGHT" :
+            !Occupied && minigame != null ? "ROUND" :
             !busy && completion != null ? "ENDING" :
             !Occupied && InPizzeria ? "MORNING" :
             Occupied || current != salvage || clipboard == null ? "" :
@@ -588,6 +617,7 @@ namespace GtagPizzaSim
             string part = DevSkippable;
             if (part == "") return "NOTHING TO SKIP";
             if (part == "NIGHT") night.DevSkip();
+            else if (part == "ROUND") minigame.DevSkip();
             else if (part == "ENDING") completion.Skipped = true;   // on to the certificate
             else if (part == "MORNING") FinishMorning();
             else if (part == "SALVAGE") Run(Move(ToOffice(true, false)));
@@ -771,6 +801,8 @@ namespace GtagPizzaSim
         {
             morning?.Dispose();
             morning = null;
+            minigame?.Dispose();
+            minigame = null;
             night?.Dispose();
             night = null;
             slides?.Dispose();

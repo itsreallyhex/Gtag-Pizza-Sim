@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GtagPizzaSim
 {
     // Pictures by name from the mod's folder, kept until Dispose: from pictures\<folder>.bundle, ready made, for a folder with
-    // too many to read one by one, or else pictures\<folder>\<name>.jpg.
+    // too many to read one by one, or else pictures\<folder>\<name>.jpg, or .png for one with clear parts.
     public sealed class Pictures
     {
         readonly string folder;
@@ -21,6 +21,12 @@ namespace GtagPizzaSim
 
         // null if it is not loaded, or was missing
         public Texture2D this[string name] => loaded.TryGetValue(name, out Texture2D p) ? p : null;
+
+        // beyond its edges the picture starts over
+        public void Repeat(string name)
+        {
+            if (this[name] != null) this[name].wrapMode = TextureWrapMode.Repeat;
+        }
 
         public bool Has(string name) => loaded.ContainsKey(name);
 
@@ -44,7 +50,8 @@ namespace GtagPizzaSim
             }
             foreach (string name in left)
             {
-                loaded[name] = Read(Path.Combine(path, name + ".jpg"));
+                string file = Path.Combine(path, name);
+                loaded[name] = Read(File.Exists(file + ".png") ? file + ".png" : file + ".jpg");
                 yield return null;
             }
         }

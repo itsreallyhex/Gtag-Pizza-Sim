@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -14,10 +15,14 @@ namespace GtagPizzaSim
         // something is bought; the way out, once something is moved
         static readonly string[] Speech = { "tutorial01_1", "tutorial01_2", "tutorial01_3", "tutorial01_4" };
         static readonly string[] Cups = { "PaperCups", "ColorfulCups" };   // a set on every table
+        static readonly Vector2 PlayAt = new Vector2(0.345f, 0.71f);   // from the machine's middle, and over the floor
+        static readonly Vector3 PlaySize = new Vector3(0.16f, 0.055f, 0.02f);
 
         readonly Place room;
         readonly Progress saved;
         readonly Catalog catalog;
+        readonly Action play;
+        readonly Material playRed = MaterialUtilities.Unlit(new Color32(200, 20, 20, 255));
         readonly Dictionary<string, List<GameObject>> fixtures = new Dictionary<string, List<GameObject>>();   // bought, with one place only
         AssetBundle items;
         Floorplan plan;
@@ -26,8 +31,9 @@ namespace GtagPizzaSim
         bool bought;
         bool moved;
 
-        public Morning(Place room, Progress saved, Action upgrade, Action bankrupt)
+        public Morning(Place room, Progress saved, Action upgrade, Action bankrupt, Action play)
         {
+            this.play = play;
             this.room = room;
             this.saved = saved;
             catalog = new Catalog(saved, good =>
@@ -52,6 +58,7 @@ namespace GtagPizzaSim
             });
             if (items != null)
             {
+                AddPlay();
                 plan = new Floorplan(room, saved);
                 foreach (string cups in Cups)
                 {
@@ -93,7 +100,22 @@ namespace GtagPizzaSim
         {
             catalog.Dispose();
             plan?.Dispose();
+            MaterialUtilities.Destroy(playRed);
             if (items != null) items.Unload(true);
+        }
+
+        // PLAY on Fruity Maze's rim, on the side of the door; it goes where the machine goes.
+        void AddPlay()
+        {
+            Transform machine = room.Find("FruityMazeArcade");
+            if (machine == null) return;
+            Vector3 door = room.TowardDoor;
+            Transform rim = machine.ChildInMetres("Play", machine.position + door * PlayAt.x + Vector3.up * PlayAt.y, Quaternion.LookRotation(Vector3.down, -door));
+            Transform button = MaterialUtilities.Primitive(PrimitiveType.Cube, playRed, rim);
+            button.name = "Play_Button";
+            button.localScale = PlaySize;
+            TextUtilities.Label(rim, "PLAY", 0.4f, PlaySize, Vector3.back * (PlaySize.z / 2f + 0.001f), FontStyles.Bold);
+            ModButton.Attach(button, play, 0.09f);
         }
 
         void ShowFixtures()
