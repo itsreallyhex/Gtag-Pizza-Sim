@@ -666,6 +666,11 @@ namespace GtagPizzaSim
 
         public string DevFinishTasks()
         {
+            if (morning != null)
+            {
+                DevTools.Story = true;
+                return "CANDY CADET'S NEXT WORDS: A STORY";
+            }
             if (!NightLive) return "ONLY DURING A NIGHT";
             night.DevFinish();
             return "TASKS DONE";

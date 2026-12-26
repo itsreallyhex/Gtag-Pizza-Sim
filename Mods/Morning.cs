@@ -25,6 +25,7 @@ namespace GtagPizzaSim
         readonly Dictionary<string, List<GameObject>> fixtures = new Dictionary<string, List<GameObject>>();   // bought, with one place only
         AssetBundle items;
         Floorplan plan;
+        CandyCadet cadet;
         Narrator narrator;   // the first morning's only
         int said;
         bool bought;
@@ -62,6 +63,12 @@ namespace GtagPizzaSim
                 AddPlay("FruityMazeArcade", new Vector2(0.345f, 0.71f), Vector3.down, playMaze);
                 AddPlay("SecurityPuppet", new Vector2(0.5f, 0.35f), Vector3.zero, playPuppet);
                 AddPlay("MidnightMotoristArcade", new Vector2(0.345f, 0.71f), Vector3.down, playMotorist);
+                Transform candy = room.Find("CandyCadet");
+                if (candy != null)
+                {
+                    cadet = new CandyCadet(candy.gameObject);
+                    AddPlay(candy.name, new Vector2(0.24f, 0.355f), Vector3.zero, cadet.Press, "TALK");
+                }
                 plan = new Floorplan(room, saved);
                 foreach (string cups in Cups)
                 {
@@ -82,7 +89,7 @@ namespace GtagPizzaSim
         }
 
         public bool Suing => catalog.Suing;
-        public bool Silent => catalog.Silent;
+        public bool Silent => catalog.Silent || cadet != null && cadet.Telling;
 
         public void Tick(ControllerInputPoller poller, Pointer pointer)
         {
@@ -107,9 +114,9 @@ namespace GtagPizzaSim
             if (items != null) items.Unload(true);
         }
 
-        // PLAY on a machine, on the side of the door; it goes where the machine goes. at: from its middle, and over the floor;
-        // into: the way a press goes, or zero for one on its front
-        void AddPlay(string name, Vector2 at, Vector3 into, Action play)
+        // PLAY, or another word, on a machine, on the side of the door; it goes where the machine goes. at: from its middle, and
+        // over the floor; into: the way a press goes, or zero for one on its front
+        void AddPlay(string name, Vector2 at, Vector3 into, Action play, string word = "PLAY")
         {
             Transform machine = room.Find(name);
             if (machine == null) return;
@@ -119,7 +126,7 @@ namespace GtagPizzaSim
             Transform button = MaterialUtilities.Primitive(PrimitiveType.Cube, playRed, rim);
             button.name = "Play_Button";
             button.localScale = PlaySize;
-            TextUtilities.Label(rim, "PLAY", 0.4f, PlaySize, Vector3.back * (PlaySize.z / 2f + 0.001f), FontStyles.Bold);
+            TextUtilities.Label(rim, word, 0.4f, PlaySize, Vector3.back * (PlaySize.z / 2f + 0.001f), FontStyles.Bold);
             ModButton.Attach(button, play, 0.09f, into == Vector3.zero ? door * 0.05f : default);
         }
 

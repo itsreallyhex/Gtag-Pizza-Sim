@@ -11,6 +11,7 @@ namespace GtagPizzaSim
         public static bool Harmless;           // no death comes on its own: the salvage holds its last pose, the night never kills
         public static string Salvage;          // who is on the table: null as the day says, else that one
         public static string Hunter;           // who hunts at night: null as the salvage decided, "" nobody, else that one
+        public static bool Story;              // the next press on Candy Cadet tells one
     }
 
 #if DEBUG
