@@ -37,7 +37,6 @@ Press the GTAG PIZZASIM button in the treehouse, alone or in a private room. B o
 
 ## Good to know
 
-- This is an early version, and I've only played it on my own PC. If something breaks for you, [tell me](https://github.com/itsreallyhex/Gtag-Pizza-Sim/issues).
 - When there's a new version, an UPDATE button shows up under the start button. Nothing downloads until you press it, and your save stays.
 
 ## Disclaimer
