@@ -79,7 +79,7 @@ namespace GtagPizzaSim
         public static readonly string[] Files = { "SCUP", "RASC", "LEFTE", "HRY223" };
         const string FilesTape = "Tape03";
         const float FileEvery = 15f;
-        const float LightReach = 0.08f;   // of a hand from the light
+        const float LightReach = 0.15f;   // of a hand from the light; the monitor stops a hand 6 cm short of it
         const int GotYou = 16;
         const int Left = -1;
         const int Right = 1;
@@ -143,6 +143,7 @@ namespace GtagPizzaSim
         readonly Lever computerSwitch;
         readonly Lever fanSwitch;
         readonly Renderer monitorLight;
+        readonly Material monitorLook;
         readonly bool secret;   // the files can be opened
         readonly VentLamp leftLamp;
         readonly VentLamp rightLamp;
@@ -203,6 +204,8 @@ namespace GtagPizzaSim
             computerSwitch = new Lever(office, "Switch_Terminal", towardPlayer);
             fanSwitch = new Lever(office, "Switch_Fan", towardPlayer);
             monitorLight = office.Find<Renderer>("CRT_LED");
+            monitorLook = monitorLight.material;
+            monitorLook.SetTexture("_BaseMap", Texture2D.blackTexture);   // its own green still showed with the light out
             secret = saved.Owned.Contains("EggBaby");
             office.Attach("Switch_Terminal", ToggleComputer, SwitchAtLeast, towardPlayer * SwitchReach);
             office.Attach("Switch_Fan", ToggleFan, SwitchAtLeast, towardPlayer * SwitchReach);
@@ -369,6 +372,7 @@ namespace GtagPizzaSim
         {
             terminal.Dispose();
             veil.Dispose();
+            MaterialUtilities.Destroy(monitorLook);
         }
 
         void Hunt()
@@ -496,8 +500,10 @@ namespace GtagPizzaSim
         {
             Vector3 light = monitorLight.bounds.center;
             GorillaTagger tagger = GorillaTagger.Instance;
-            return new[] { tagger.leftHandTriggerCollider, tagger.rightHandTriggerCollider }
-                .Any(hand => Vector3.Distance(hand.transform.position, light) <= LightReach);
+            float near = new[] { tagger.leftHandTriggerCollider, tagger.rightHandTriggerCollider }
+                .Min(hand => Vector3.Distance(hand.transform.position, light));
+            LogManager.Info("computer on, a hand " + near.ToString("0.00") + " m from the light");
+            return near <= LightReach;
         }
 
         // Nobody hunts from here on, and it ends with the tape.
