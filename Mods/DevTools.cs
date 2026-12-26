@@ -20,7 +20,6 @@ namespace GtagPizzaSim
         static readonly float[] Aggressions = { 0.5f, 1f, 2f, 4f };
         const float CaptionX = -0.124f;
         const float TextSize = 0.11f;
-        static readonly Vector2 Third = new Vector2(0.078f, 0.024f);
         static readonly Vector2 Arrow = new Vector2(0.024f, 0.022f);
 
         readonly Game game;
@@ -34,6 +33,7 @@ namespace GtagPizzaSim
         readonly MenuButton[] aggression = new MenuButton[Aggressions.Length];
         readonly MenuButton harmless;
         readonly MenuButton skip;
+        readonly MenuButton ending;
         int salvaged = -1;   // an index in Cast.Week; -1 as the day says
         int hunter = -1;   // an index in Cast.Week; -1 as the salvage decided, its length nobody
 
@@ -43,9 +43,11 @@ namespace GtagPizzaSim
             this.line = line;
             this.panel = panel;
             this.game = game;
-            Button(-0.085f, 0.062f, Third, "ATTACK NOW", 0.1f, () => Say(game.DevAttack()));
-            Button(0f, 0.062f, Third, "NEXT POSE", 0.1f, () => Say(game.DevNextPose()));
-            Button(0.085f, 0.062f, Third, "ENDING", 0.1f, () => Say(game.DevEnding()));
+            Button(-0.101f, 0.062f, new Vector2(0.046f, 0.022f), "ATTACK", 0.09f, () => Say(game.DevAttack()));
+            Button(-0.055f, 0.062f, new Vector2(0.036f, 0.022f), "POSE", 0.09f, () => Say(game.DevNextPose()));
+            Button(-0.021f, 0.062f, Arrow, "<", 0.12f, () => End(-1));
+            ending = Button(0.045f, 0.062f, new Vector2(0.1f, 0.022f), "", 0.08f, () => Say(game.DevEnding()));
+            Button(0.111f, 0.062f, Arrow, ">", 0.12f, () => End(1));
             salvageName = Picker(0.032f, "SALVAGE", Salvage);
             hunterName = Picker(0.004f, "HUNTER", Hunt);
 
@@ -86,6 +88,7 @@ namespace GtagPizzaSim
             for (int i = 0; i < Aggressions.Length; i++) aggression[i].Selected = DevTools.Aggression == Aggressions[i];
             harmless.Selected = DevTools.Harmless;
             skip.Label.Show("SKIP " + game.DevSkippable);
+            ending.Label.Show("END: " + game.DevPick.ToString().ToUpperInvariant());
             harmless.Label.Show("HARMLESS: " + (DevTools.Harmless ? "ON" : "OFF"));
         }
 
@@ -110,6 +113,13 @@ namespace GtagPizzaSim
         {
             int options = last + 2;
             return (choice + 1 + step + options) % options - 1;
+        }
+
+        void End(int step)
+        {
+            int all = Enum.GetValues(typeof(Ending)).Length;
+            game.DevPick = (Ending)(((int)game.DevPick + step + all) % all);
+            Say("ENDING PICKED: " + game.DevPick.ToString().ToUpperInvariant());
         }
 
         void Night(int step)

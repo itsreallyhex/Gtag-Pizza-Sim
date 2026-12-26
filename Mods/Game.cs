@@ -636,18 +636,16 @@ namespace GtagPizzaSim
             return part + " SKIPPED";
         }
 
-        // each press plays the next of them, whoever was kept. Bankruptcy starts the week over, as in the game.
+        // plays the picked one, whoever was kept. Bankruptcy starts the week over, as in the game.
         public string DevEnding()
         {
             if (Occupied) return "BUSY, TRY AGAIN";
             if (current == null) return "ONLY IN THE PIZZERIA";
-            Ending which = nextEnding;
-            nextEnding = (Ending)(((int)which + 1) % System.Enum.GetValues(typeof(Ending)).Length);
-            Run(End(which));
-            return "ENDING: " + which.ToString().ToUpperInvariant() + ", NEXT PRESS " + nextEnding.ToString().ToUpperInvariant();
+            Run(End(DevPick));
+            return "ENDING: " + DevPick.ToString().ToUpperInvariant();
         }
 
-        Ending nextEnding;
+        public Ending DevPick = Ending.Lorekeeper;
 
         public string DevMoney()
         {
