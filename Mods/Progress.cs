@@ -54,6 +54,7 @@ namespace GtagPizzaSim
         public bool MazeSecret { get; private set; }      // its last round was seen to the end
         int puppetPlays;                                  // of Security Puppet's party
         public bool PuppetSecret { get; private set; }    // what comes after them was seen to the end
+        public bool MotoristSecret { get; private set; }  // the way home was driven to its end
         public bool PuppetSecretNext => puppetPlays >= SecurityPuppet.Plays && !PuppetSecret;
         public bool OfferOpen => Night <= Offer.Pays.Length && !Ads.Contains(Night);
         // who got in by themselves, and the last night they had their chance; FNAF 6 never tells the player
@@ -109,6 +110,7 @@ namespace GtagPizzaSim
                 progress.MazeSecret = Yes("mazesecret");
                 progress.puppetPlays = Math.Max(0, Whole("puppet", 0));
                 progress.PuppetSecret = Yes("puppetsecret");
+                progress.MotoristSecret = Yes("motoristsecret");
                 progress.sneaked = List(Text("sneaked")).Intersect(Cast.Week).ToList();
                 progress.sneakedFor = Whole("sneakedfor", 0);
                 progress.Court.Load(Text("suits"), Yes("suitsdone"));
@@ -303,6 +305,12 @@ namespace GtagPizzaSim
             Save();
         }
 
+        public void FinishMotorist()
+        {
+            MotoristSecret = true;
+            Save();
+        }
+
         public void SetNight(int night)
         {
             Night = InWeek(night);
@@ -327,6 +335,7 @@ namespace GtagPizzaSim
             MazeSecret = false;
             puppetPlays = 0;
             PuppetSecret = false;
+            MotoristSecret = false;
             sneaked.Clear();
             sneakedFor = 0;
             SalvagedBefore = false;
@@ -373,6 +382,7 @@ namespace GtagPizzaSim
                 "mazesecret=" + (MazeSecret ? 1 : 0),
                 "puppet=" + puppetPlays,
                 "puppetsecret=" + (PuppetSecret ? 1 : 0),
+                "motoristsecret=" + (MotoristSecret ? 1 : 0),
                 "sneaked=" + string.Join(",", sneaked),
                 "sneakedfor=" + sneakedFor,
                 "suits=" + Court.Save(),

@@ -34,6 +34,7 @@ namespace GtagPizzaSim
             Material black = Paint(Color.black);
             black.renderQueue = 1000;        // under everything else, however far that is
             black.SetFloat("_Cull", 0f);     // seen from inside
+            black.SetFloat("_ZWrite", 0f);   // or what is farther than its sides would hide behind them
             dark = MaterialUtilities.Primitive(PrimitiveType.Cube, black, root);
             dark.localScale = Vector3.one * Dark;
         }

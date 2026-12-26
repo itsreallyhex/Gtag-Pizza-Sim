@@ -20,7 +20,7 @@ namespace GtagPizzaSim
         readonly Place room;
         readonly Progress saved;
         readonly Catalog catalog;
-        readonly Action playMaze, playPuppet;
+        readonly Action playMaze, playPuppet, playMotorist;
         readonly Material playRed = MaterialUtilities.Unlit(new Color32(200, 20, 20, 255));
         readonly Dictionary<string, List<GameObject>> fixtures = new Dictionary<string, List<GameObject>>();   // bought, with one place only
         AssetBundle items;
@@ -30,10 +30,11 @@ namespace GtagPizzaSim
         bool bought;
         bool moved;
 
-        public Morning(Place room, Progress saved, Action upgrade, Action bankrupt, Action playMaze, Action playPuppet)
+        public Morning(Place room, Progress saved, Action upgrade, Action bankrupt, Action playMaze, Action playPuppet, Action playMotorist)
         {
             this.playMaze = playMaze;
             this.playPuppet = playPuppet;
+            this.playMotorist = playMotorist;
             this.room = room;
             this.saved = saved;
             catalog = new Catalog(saved, good =>
@@ -60,6 +61,7 @@ namespace GtagPizzaSim
             {
                 AddPlay("FruityMazeArcade", new Vector2(0.345f, 0.71f), Vector3.down, playMaze);
                 AddPlay("SecurityPuppet", new Vector2(0.5f, 0.35f), Vector3.zero, playPuppet);
+                AddPlay("MidnightMotoristArcade", new Vector2(0.345f, 0.71f), Vector3.down, playMotorist);
                 plan = new Floorplan(room, saved);
                 foreach (string cups in Cups)
                 {
