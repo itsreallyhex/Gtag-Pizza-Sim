@@ -31,6 +31,7 @@ namespace GtagPizzaSim
         static string BackupPath => Path.Combine(Plugin.SaveFolder, "save-backup.txt");
         static Task writing = Task.CompletedTask;
 
+        public bool PizzaDone { get; private set; }     // the game before the opening
         public bool OpeningDone { get; private set; }
         public bool SalvagedBefore { get; private set; }   // FNAF 6's Henry intro is for the first salvage only
         public int Night { get; private set; } = 1;
@@ -94,6 +95,7 @@ namespace GtagPizzaSim
                 int Whole(string key, int otherwise) => int.TryParse(Text(key), out int n) ? n : otherwise;
                 if (Whole("night", 0) == 0) throw new InvalidDataException("it is empty or cut off");
 
+                progress.PizzaDone = Yes("pizza");
                 progress.OpeningDone = Yes("opening");
                 progress.SalvagedBefore = Yes("salvaged");
                 progress.Night = InWeek(Whole("night", 1));
@@ -125,6 +127,12 @@ namespace GtagPizzaSim
                 LogManager.Error("could not read " + Path.GetFileName(path) + ": " + e.Message);
                 return null;
             }
+        }
+
+        public void FinishPizza()
+        {
+            PizzaDone = true;
+            Save();
         }
 
         public void FinishOpening()
@@ -326,6 +334,7 @@ namespace GtagPizzaSim
 
         public void Reset()
         {
+            PizzaDone = false;
             OpeningDone = false;
             Court.Clear();
             soldAsIs.Clear();
@@ -369,6 +378,7 @@ namespace GtagPizzaSim
         {
             var lines = new List<string>
             {
+                "pizza=" + (PizzaDone ? 1 : 0),
                 "opening=" + (OpeningDone ? 1 : 0),
                 "salvaged=" + (SalvagedBefore ? 1 : 0),
                 "kept=" + string.Join(",", Kept),

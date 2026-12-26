@@ -143,7 +143,7 @@ namespace GtagPizzaSim
         // out of a minigame, back to the pizzeria; out of a room, back to Gorilla Tag
         public void Exit()
         {
-            if (CanLeave) Run(Move(minigame != null ? StartMorning() : Leave()));
+            if (CanLeave) Run(Move(minigame != null && Saved.OpeningDone ? StartMorning() : Leave()));
         }
 
         // moving, or only watching: nothing the player does counts
@@ -204,7 +204,7 @@ namespace GtagPizzaSim
             if (Occupied) return;
             if (minigame != null)
             {
-                if (minigame.Tick()) Run(Move(StartMorning()));
+                if (minigame.Tick()) Run(Move(StartDay()));
                 return;
             }
             if (morning != null)
@@ -304,7 +304,7 @@ namespace GtagPizzaSim
         }
 
         // The save's day from its start. A new game's opening comes before there is a pizzeria to walk.
-        IEnumerator StartDay() => Saved.OpeningDone ? StartMorning() : StartSalvage();
+        IEnumerator StartDay() => Saved.OpeningDone ? StartMorning() : Saved.PizzaDone ? StartSalvage() : ToMinigame("the pizza game", () => new PizzaGame(MinigameCorner, Saved.FinishPizza));
 
         IEnumerator StartMorning()
         {
