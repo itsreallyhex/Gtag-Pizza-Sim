@@ -13,7 +13,7 @@ namespace GtagPizzaSim
     // The release is only the zip: its index has every file's size and checksum, and single files are read out of it.
     public static class Updater
     {
-        public enum Step { Idle, Looking, Offered, Getting, Got, Done, Failed }
+        public enum Step { Idle, Looking, Offered, Getting, Got, Done, Failed, Ready }   // Ready: all here, no restart needed
 
         sealed class Entry
         {
@@ -57,7 +57,7 @@ namespace GtagPizzaSim
 
         public static void Look()
         {
-            if (from == "" || Plugin.Dll == "" || step != Step.Idle) return;
+            if (from == "" || Plugin.Dll == "" || step != Step.Idle && step != Step.Ready) return;
             Run(Step.Looking, Step.Idle, () =>
             {
                 File.Delete(Old);
@@ -132,8 +132,10 @@ namespace GtagPizzaSim
                     else File.Delete(to);
                     File.Move(Downloaded(e), to);
                 }
-                step = Step.Done;
-                LogManager.Info("update: done, the game has to be restarted");
+                // only a new DLL needs a restart: the other files are read when the game starts
+                bool restart = wanted.Any(e => e.Name == DllName);
+                step = restart ? Step.Done : ModFiles.Missing() == "" ? Step.Ready : Step.Idle;
+                LogManager.Info("update: done" + (restart ? ", the game has to be restarted" : ""));
             }
             catch (Exception e)
             {

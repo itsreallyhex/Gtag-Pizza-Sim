@@ -23,7 +23,7 @@ You need Gorilla Tag on PC with [BepInEx 5](https://github.com/BepInEx/BepInEx/r
 
 1. Download `GtagPizzaSim.dll` and put it in the `BepInEx\plugins` folder inside your Gorilla Tag folder.
 2. Start the game and press DOWNLOAD in the treehouse, under the GTAG PIZZASIM button. It's about 180 MB.
-3. Restart the game when it tells you to.
+3. When it says all files are here, press GTAG PIZZASIM.
 
 **Or the zip.** Everything is already in it.
 

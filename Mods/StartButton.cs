@@ -37,7 +37,9 @@ namespace GtagPizzaSim
             Sign sign = null;
             ModButton start = Key(source, tree.transform, "GtagPizzaSimButton", Label, Spot + WallNormal * OffWall, () =>
             {
-                if (sign.Clear()) onPress();
+                if (!sign.Clear()) return;
+                if (Updater.Now == Updater.Step.Ready) Updater.Look();   // takes the sign down
+                onPress();
             });
             Transform t = start.transform;
             ModButton update = Key(source, t, "GtagPizzaSimUpdate", "", At(t, UpdateAt), Updater.Fetch);
@@ -102,7 +104,11 @@ namespace GtagPizzaSim
 
             void Update()
             {
-                if (Updater.Now == Updater.Step.Got) Updater.PutInPlace(letGo);
+                if (Updater.Now == Updater.Step.Got)
+                {
+                    Updater.PutInPlace(letGo);
+                    missing = ModFiles.Missing();
+                }
                 update.SetActive(Updater.CanFetch || CouldNotLook);
                 if (Title(update.transform) is TMP_Text verb) verb.Show(Verb);
                 text.Show(Words());
@@ -126,6 +132,7 @@ namespace GtagPizzaSim
                         return (all ? "AN UPDATE IS READY" : missing + press) + ", " + Updater.Size;
                     case Updater.Step.Getting: return "DOWNLOADING " + Updater.Percent + "%";
                     case Updater.Step.Done: return (alone ? "ALL FILES ARE HERE" : "UPDATED") + "\nRESTART THE GAME";
+                    case Updater.Step.Ready: return "ALL FILES ARE HERE\nPRESS " + Label;
                     case Updater.Step.Failed: return (alone ? "THE DOWNLOAD STOPPED" : "THE UPDATE FAILED") + "\nPRESS IT TO CONTINUE";
                     default:
                         if (all) return "";
