@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace GtagPizzaSim
@@ -97,12 +98,24 @@ namespace GtagPizzaSim
         static List<Entry> Wanted()
         {
             List<Entry> all = Index();
-#if MONKEFORGE
-            all.RemoveAll(e => e.Name == DllName);
-#endif
+            if (OnlyFiles || Ahead()) all.RemoveAll(e => e.Name == DllName);
             // a new release always has a new DLL; without one, sizes are enough and nothing has to be read
             bool newer = all.Any(e => e.Name == DllName && !Same(e, PathOf(e), true));
             return all.Where(e => !Same(e, PathOf(e), newer)).ToList();
+        }
+
+        // Is this build newer than the newest release? That one's address has its version in it, and "latest" leads there.
+        static bool Ahead()
+        {
+            var request = (HttpWebRequest)WebRequest.Create(from);
+            request.Method = "HEAD";
+            request.Timeout = Timeout;
+            request.AllowAutoRedirect = false;
+            using (WebResponse answer = request.GetResponse())
+            {
+                Match release = Regex.Match(answer.Headers["Location"] ?? "", @"/v(\d+\.\d+\.\d+)/");
+                return release.Success && new Version(PluginInfo.Version) > new Version(release.Groups[1].Value);
+            }
         }
 
         // What didn't come yet: a file that came whole is kept, also after a restart of the game.
