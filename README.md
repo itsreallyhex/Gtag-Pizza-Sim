@@ -17,15 +17,15 @@ FNAF 6 inside Gorilla Tag.
 
 ## Install
 
-You need Gorilla Tag on PC with [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) in it. Then pick one from the [newest release](https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/latest):
+You need Gorilla Tag on PC with [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) or [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) in it. Then pick one from the [newest release](https://github.com/itsreallyhex/Gtag-Pizza-Sim/releases/latest):
 
 **Just the DLL.** The game gets the rest for you.
 
-1. Download `GtagPizzaSim.dll` and put it in the `BepInEx\plugins` folder inside your Gorilla Tag folder.
+1. Download `GtagPizzaSim.dll` and put it in the `BepInEx\plugins` folder inside your Gorilla Tag folder. With MelonLoader it's the `Mods` folder.
 2. Start the game and press DOWNLOAD in the treehouse, under the GTAG PIZZASIM button. It's about 180 MB.
 3. When it says all files are here, press GTAG PIZZASIM.
 
-**Or the zip.** Everything is already in it.
+**Or the zip, for BepInEx.** Everything is already in it.
 
 1. Download `GtagPizzaSim.zip`.
 2. Unpack it into the `BepInEx\plugins` folder inside your Gorilla Tag folder, so you get `BepInEx\plugins\GtagPizzaSim`.

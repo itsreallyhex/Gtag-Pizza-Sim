@@ -7,12 +7,12 @@ namespace GtagPizzaSim
 {
     public static class PatchHandler
     {
-        static Harmony harmony;
+        static HarmonyLib.Harmony harmony;   // in full: MelonLoader has a namespace called Harmony
 
         // Patches each class on its own, so a game update breaks one patch and not the whole mod.
         public static void PatchAll()
         {
-            harmony = new Harmony(PluginInfo.GUID);
+            harmony = new HarmonyLib.Harmony(PluginInfo.GUID);
             int failed = 0;
             foreach (Type type in LoadableTypes())
             {
